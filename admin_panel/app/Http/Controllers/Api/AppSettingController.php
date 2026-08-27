@@ -19,7 +19,7 @@ class AppSettingController extends Controller
                 'youtube_url' => AppSetting::value('youtube_url', ''),
                 'telegram_url' => AppSetting::value('telegram_url', ''),
                 'home_popup_enabled' => AppSetting::bool('home_popup_enabled', true),
-                'home_popup_title' => AppSetting::value('home_popup_title', 'Welcome to City Go Remit'),
+                'home_popup_title' => AppSetting::value('home_popup_title', 'Welcome to TrustRemit'),
                 'home_popup_body' => AppSetting::value('home_popup_body', 'Manage payments, transfers and account services securely from one place.'),
                 'home_popup_button_text' => AppSetting::value('home_popup_button_text', 'Continue'),
                 'home_popup_image_url' => AppSetting::value('home_popup_image_path')

@@ -120,7 +120,7 @@ class _IntroOnboardingPageState extends State<IntroOnboardingPage> {
                           ),
                           const SizedBox(width: 10),
                           const Text(
-                            'City Go Remit',
+                            'TrustRemit',
                             style: TextStyle(
                               color: AppColors.financePrimary,
                               fontSize: 24,

@@ -76,7 +76,7 @@ class MaintenancePage extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                'City Go Remit',
+                'TrustRemit',
                 style: TextStyle(
                   color: AppColors.financeMuted.withValues(alpha: .75),
                   fontSize: 12,

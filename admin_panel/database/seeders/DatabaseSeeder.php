@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate([
             'email' => env('ADMIN_EMAIL', 'admin@iqbal.local'),
         ], [
-            'name' => env('ADMIN_NAME', 'City Go Remit Admin'),
+            'name' => env('ADMIN_NAME', 'TrustRemit Admin'),
             'phone' => '+880 1711-234567',
             'address' => 'Dhaka, Bangladesh',
             'password' => Hash::make(env('ADMIN_PASSWORD', 'Admin@12345')),

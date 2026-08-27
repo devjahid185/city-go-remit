@@ -137,7 +137,7 @@ class _SplashPageState extends State<SplashPage> {
                       ),
                       const SizedBox(height: 22),
                       const Text(
-                        'City Go Remit',
+                        'TrustRemit',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.financePrimary,

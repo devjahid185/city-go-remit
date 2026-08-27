@@ -14,7 +14,7 @@ class AdminChatApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: AppNavigator.navigatorKey,
-      title: 'CGR Admin Chat',
+      title: 'TrustRemit Admin Chat',
       theme: AppTheme.light(),
       home: FutureBuilder<AdminSession>(
         future: const SessionStore().load(),

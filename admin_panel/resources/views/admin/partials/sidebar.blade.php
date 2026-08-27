@@ -6,9 +6,9 @@
     </label>
 
     <div class="sidebar-brand">
-        <img class="brand-mark" src="{{ asset('assets/brand/logo.png') }}" alt="{{ config('app.name', 'City Go Remit') }} logo">
+        <img class="brand-mark" src="{{ asset('assets/brand/logo.png') }}" alt="{{ config('app.name', 'TrustRemit') }} logo">
         <div>
-            <h1>City Go Remit</h1>
+            <h1>TrustRemit</h1>
             <p>ADMIN SYSTEM</p>
         </div>
     </div>

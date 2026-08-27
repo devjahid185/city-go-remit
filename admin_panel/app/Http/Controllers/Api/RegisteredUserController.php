@@ -7,6 +7,7 @@ use App\Models\AppNotification;
 use App\Models\AppSetting;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\AccessBlockService;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 
 class RegisteredUserController extends Controller
 {
-    public function __invoke(Request $request, OtpService $otpService): JsonResponse
+    public function __invoke(Request $request, OtpService $otpService, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -25,8 +26,13 @@ class RegisteredUserController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'confirmed'],
             'address' => ['nullable', 'string', 'max:255'],
+            'client_device_id' => ['nullable', 'string', 'max:120'],
             'referral_code' => ['nullable', 'string', 'max:30'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         $referrer = $this->referrer($data['referral_code'] ?? null);
         $otpService->issue($data['email'], OtpService::REGISTER, [
@@ -47,7 +53,7 @@ class RegisteredUserController extends Controller
         ]);
     }
 
-    public function kycRegister(Request $request): JsonResponse
+    public function kycRegister(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -64,9 +70,14 @@ class RegisteredUserController extends Controller
             'government_document_name' => ['required_without:government_document', 'nullable', 'string', 'max:255'],
             'government_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:5120'],
             'password' => ['required', 'string', 'confirmed'],
+            'client_device_id' => ['nullable', 'string', 'max:120'],
             'source' => ['nullable', Rule::in(['google', 'email'])],
             'referral_code' => ['nullable', 'string', 'max:30'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         $documentPath = $request->hasFile('government_document')
             ? $request->file('government_document')->store('kyc-documents', 'public')
@@ -104,7 +115,7 @@ class RegisteredUserController extends Controller
         Mail::send('emails.registration-success', [
             'user' => $user,
         ], function ($message) use ($user): void {
-            $message->to($user->email)->subject('Welcome to City Go Remit');
+            $message->to($user->email)->subject('Welcome to TrustRemit');
         });
 
         return response()->json([
@@ -126,12 +137,17 @@ class RegisteredUserController extends Controller
         ], 201);
     }
 
-    public function verifyOtp(Request $request, OtpService $otpService): JsonResponse
+    public function verifyOtp(Request $request, OtpService $otpService, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'otp' => ['required', 'digits:6'],
+            'client_device_id' => ['nullable', 'string', 'max:120'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         if (User::query()->where('email', $data['email'])->exists()) {
             return response()->json([
@@ -163,7 +179,7 @@ class RegisteredUserController extends Controller
         Mail::send('emails.registration-success', [
             'user' => $user,
         ], function ($message) use ($user): void {
-            $message->to($user->email)->subject('Welcome to City Go Remit');
+            $message->to($user->email)->subject('Welcome to TrustRemit');
         });
 
         return response()->json([
@@ -193,7 +209,7 @@ class RegisteredUserController extends Controller
     private function newReferralCode(): string
     {
         do {
-            $code = 'CGR'.Str::upper(Str::random(8));
+            $code = 'TR'.Str::upper(Str::random(8));
         } while (User::query()->where('referral_code', $code)->exists());
 
         return $code;
@@ -233,5 +249,13 @@ class RegisteredUserController extends Controller
                 'data' => ['amount' => $referrerBonus, 'referred_user_id' => $user->id],
             ]);
         }
+    }
+
+    private function blockedResponse(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'This device or network is blocked. Please contact support.',
+            'access_blocked' => true,
+        ], 403);
     }
 }

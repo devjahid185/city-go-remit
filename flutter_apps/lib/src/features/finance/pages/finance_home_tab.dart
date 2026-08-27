@@ -862,7 +862,7 @@ class _CardPreviewState extends State<_CardPreview> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 146,
+      height: 152,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -882,7 +882,7 @@ class _CardPreviewState extends State<_CardPreview> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
             decoration: const BoxDecoration(
               color: AppColors.financePrimary,
             ),
@@ -917,6 +917,7 @@ class _CardPreviewState extends State<_CardPreview> {
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
                       children: [
@@ -952,7 +953,6 @@ class _CardPreviewState extends State<_CardPreview> {
                         ),
                       ],
                     ),
-                    const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(right: 112),
                       child: Column(
@@ -967,7 +967,7 @@ class _CardPreviewState extends State<_CardPreview> {
                               letterSpacing: 1.35,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           _BalanceToggle(
                             visible: _showBalance,
                             loading: _balanceLoading,
@@ -1097,7 +1097,7 @@ class _BalanceToggle extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .10),
           border: Border.all(color: Colors.white.withValues(alpha: .18)),
@@ -1108,8 +1108,8 @@ class _BalanceToggle extends StatelessWidget {
           children: [
             if (loading)
               const SizedBox(
-                width: 16,
-                height: 16,
+                width: 15,
+                height: 15,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: Colors.white,
@@ -1119,9 +1119,9 @@ class _BalanceToggle extends StatelessWidget {
               Icon(
                 visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
                 color: Colors.white,
-                size: 16,
+                size: 15,
               ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 6),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
               child: Text(
@@ -1133,7 +1133,7 @@ class _BalanceToggle extends StatelessWidget {
                 key: ValueKey('$visible-$loading'),
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: visible ? 18 : 13,
+                  fontSize: visible ? 16 : 12,
                   fontWeight: FontWeight.w500,
                   letterSpacing: visible ? .1 : 0,
                 ),

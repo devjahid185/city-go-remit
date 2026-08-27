@@ -67,6 +67,20 @@ const emptyForm = {
 };
 
 export function App() {
+  const publicPage = publicPageFromPath();
+
+  if (publicPage === 'privacy-policy') {
+    return <PrivacyPolicyPage />;
+  }
+
+  if (publicPage === 'data-deletion') {
+    return <DataDeletionPage />;
+  }
+
+  return <AdminApp />;
+}
+
+function AdminApp() {
   const [admin, setAdmin] = useState(() => readStoredAdmin());
   const [token, setToken] = useState(() => localStorage.getItem('admin_token'));
 
@@ -98,6 +112,254 @@ export function App() {
     setToken(null);
     setAdmin(null);
   }} />;
+}
+
+function publicPageFromPath() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+
+  if (path === '/privacy-policy') return 'privacy-policy';
+  if (path === '/data-deletion' || path === '/data-deletion-request') return 'data-deletion';
+
+  return null;
+}
+
+function PrivacyPolicyPage() {
+  return (
+    <PublicLegalLayout
+      eyebrow="Privacy Policy"
+      title="TrustRemit Privacy Policy"
+      subtitle="This policy explains how TrustRemit collects, uses, protects and manages user information across our mobile app, admin systems and support services."
+      updated="Effective date: July 27, 2026"
+      actions={[
+        ['Data Deletion', '/data-deletion'],
+      ]}
+    >
+      <LegalSection title="1. Who We Are">
+        <p>TrustRemit provides digital wallet, add money, recharge, bill payment, bank transfer, wallet withdrawal, offer, notification and support chat features. For this policy, “TrustRemit”, “we”, “our” or “us” means the operator of the TrustRemit app and related services.</p>
+      </LegalSection>
+
+      <LegalSection title="2. Information We Collect">
+        <ul>
+          <li>Account information such as name, email address, phone number, password, country, address and profile details.</li>
+          <li>Identity/KYC information such as date of birth, father’s name, mother’s name and uploaded government document when users provide it.</li>
+          <li>Transaction information such as add money, recharge, bill payment, bank transfer, wallet withdrawal, beneficiary and receipt details.</li>
+          <li>Device and security information such as device identifier, IP address, login logs, approximate location, app platform and Firebase notification token.</li>
+          <li>Support information such as live chat messages, images shared in chat and service request notes.</li>
+          <li>Google Sign-In information such as verified email, name, Google account ID and profile image when a user chooses Google login.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="3. How We Use Information">
+        <ul>
+          <li>Create, verify and protect user accounts.</li>
+          <li>Process wallet balance, add money, recharge, bill payment, transfer and withdrawal requests.</li>
+          <li>Send OTP, email, push notification, transaction status and security alerts.</li>
+          <li>Provide customer support and live chat assistance.</li>
+          <li>Prevent fraud, unauthorized access, duplicate abuse, banned-device access and suspicious activity.</li>
+          <li>Improve service reliability, user experience, reporting and admin operations.</li>
+          <li>Meet legal, accounting, security and compliance responsibilities.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="4. Payments and Third-Party Services">
+        <p>TrustRemit may use trusted third-party providers for payment processing, push notifications, Google Sign-In, hosting, analytics-free operational logs and email delivery. Payment card or gateway information may be processed by the payment provider directly and is not intended to be stored as full card data by TrustRemit.</p>
+      </LegalSection>
+
+      <LegalSection title="5. Sharing of Information">
+        <p>We do not sell personal information. We may share only necessary information with service providers, payment partners, compliance support, law enforcement when legally required, or internal admin users who need access to operate the service.</p>
+      </LegalSection>
+
+      <LegalSection title="6. Data Security">
+        <p>We use access controls, password hashing, OTP verification, device/IP checks, admin authentication and secure operational practices to protect user data. No online service can guarantee absolute security, so users should keep login details and OTP codes private.</p>
+      </LegalSection>
+
+      <LegalSection title="7. Data Retention">
+        <p>We keep information as long as needed to provide services, protect accounts, process transactions, resolve disputes, prevent fraud and meet legal/accounting requirements. Some transaction, security and compliance records may be retained even after account deletion where required or reasonably necessary.</p>
+      </LegalSection>
+
+      <LegalSection title="8. User Choices and Rights">
+        <ul>
+          <li>Users can update profile information from the app settings where available.</li>
+          <li>Users can request account deletion or data deletion through our public data deletion page.</li>
+          <li>Users can disable push notifications from device settings.</li>
+          <li>Users can contact support for privacy questions or correction requests.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="9. Children’s Privacy">
+        <p>TrustRemit is not intended for children. Users must be legally able to create and operate an account in their location. We do not knowingly collect children’s personal data.</p>
+      </LegalSection>
+
+      <LegalSection title="10. Updates to This Policy">
+        <p>We may update this policy when features, legal requirements or operational practices change. The latest version will be available at this URL.</p>
+      </LegalSection>
+
+      <LegalSection title="11. Contact">
+        <p>For privacy questions, contact us at <a href="mailto:support@citygoremit.shop">support@citygoremit.shop</a> or through the TrustRemit app live chat.</p>
+      </LegalSection>
+    </PublicLegalLayout>
+  );
+}
+
+function DataDeletionPage() {
+  return (
+    <PublicLegalLayout
+      eyebrow="Data Deletion"
+      title="TrustRemit Data Deletion Request"
+      subtitle="Users can request deletion of their TrustRemit account and personal data using the steps below."
+      updated="Request URL: https://citygoremit.shop/data-deletion"
+      actions={[
+        ['Privacy Policy', '/privacy-policy'],
+        ['Email Support', 'mailto:support@citygoremit.shop?subject=City%20Go%20Remit%20Data%20Deletion%20Request'],
+      ]}
+    >
+      <LegalSection title="How to Request Data Deletion">
+        <ol>
+          <li>Open the TrustRemit app and go to Settings or Live Chat, then request account/data deletion.</li>
+          <li>Or email <a href="mailto:support@citygoremit.shop">support@citygoremit.shop</a> with the subject “TrustRemit Data Deletion Request”.</li>
+          <li>Include your registered email address, phone number and a short confirmation that you want your account/data deleted.</li>
+          <li>Our support team may ask for verification to protect your account from unauthorized deletion.</li>
+        </ol>
+      </LegalSection>
+
+      <LegalScreenshotGuide />
+
+      <LegalSection title="What We Delete">
+        <ul>
+          <li>Account profile information where deletion is legally and operationally possible.</li>
+          <li>Stored device tokens used for push notifications.</li>
+          <li>Non-essential app preferences and support data connected to the account.</li>
+          <li>Uploaded identity documents where they are no longer required for legal, fraud prevention or compliance purposes.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="What May Be Retained">
+        <p>Some records may be retained when necessary for legal, tax, accounting, transaction proof, fraud prevention, dispute handling, security logs, chargeback defense or regulatory compliance. Retained records are limited and protected.</p>
+      </LegalSection>
+
+      <LegalSection title="Processing Time">
+        <p>We aim to process verified deletion requests within 30 days. Complex compliance or transaction-related cases may require additional time, and we will inform the user when possible.</p>
+      </LegalSection>
+
+      <LegalSection title="After Deletion">
+        <p>Deleted accounts may no longer be recoverable. Users may lose access to wallet features, saved beneficiaries, receipts, support history and app services connected to the deleted account.</p>
+      </LegalSection>
+
+      <LegalSection title="Contact">
+        <p>For any deletion request or privacy concern, email <a href="mailto:support@citygoremit.shop">support@citygoremit.shop</a> or contact us through TrustRemit app live chat.</p>
+      </LegalSection>
+    </PublicLegalLayout>
+  );
+}
+
+function PublicLegalLayout({ eyebrow, title, subtitle, updated, actions, children }) {
+  return (
+    <main className="min-h-screen bg-[#f6f7f9] px-4 py-6 text-slate-950 sm:py-10">
+      <div className="mx-auto max-w-5xl">
+        <header className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <img src="/logo.png" alt="TrustRemit logo" className="h-14 w-14 rounded-xl object-cover shadow-sm" />
+              <div>
+                <p className="text-xs uppercase tracking-[0.22em] text-red-600">{eyebrow}</p>
+                <p className="mt-1 text-sm font-medium text-slate-500">TrustRemit</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {actions.map(([label, href]) => (
+                <a key={label} href={href} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700">
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+          <h1 className="mt-8 max-w-3xl text-3xl font-medium tracking-tight text-slate-950 sm:text-5xl">{title}</h1>
+          <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600">{subtitle}</p>
+          <div className="mt-6 inline-flex rounded-full border border-red-100 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{updated}</div>
+        </header>
+
+        <section className="mt-5 space-y-4">{children}</section>
+
+        <footer className="mt-6 rounded-[14px] border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-500 shadow-sm">
+          <p>© {new Date().getFullYear()} TrustRemit. This page is provided for app store, Google Sign-In, customer privacy and compliance information.</p>
+        </footer>
+      </div>
+    </main>
+  );
+}
+
+function LegalSection({ title, children }) {
+  return (
+    <article className="rounded-[14px] border border-slate-200 bg-white p-5 leading-7 text-slate-600 shadow-sm sm:p-6 [&_a]:font-medium [&_a]:text-red-600 [&_li]:mt-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
+      <h2 className="mb-3 text-xl font-medium text-slate-950">{title}</h2>
+      {children}
+    </article>
+  );
+}
+
+function LegalScreenshotGuide() {
+  const screenshots = [
+    {
+      step: '01',
+      title: 'Open Settings',
+      body: 'From the home screen, tap the Settings tab from the bottom navigation.',
+      image: '/legal/data-deletion-home-settings.png',
+      alt: 'TrustRemit home screen showing where to open Settings',
+    },
+    {
+      step: '02',
+      title: 'Choose Data Deletion Request',
+      body: 'In Settings, open Support & Legal and tap Data Deletion Request.',
+      image: '/legal/data-deletion-settings-option.png',
+      alt: 'TrustRemit settings screen showing Data Deletion Request option',
+    },
+  ];
+
+  return (
+    <LegalSection title="Where to Find It in the App">
+      <div className="grid gap-4 md:grid-cols-2">
+        {screenshots.map((screenshot) => (
+          <LegalScreenshotCard key={screenshot.step} {...screenshot} />
+        ))}
+      </div>
+    </LegalSection>
+  );
+}
+
+function LegalScreenshotCard({ step, title, body, image, alt }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <div className="overflow-hidden rounded-[14px] border border-slate-200 bg-slate-50">
+      <div className="flex items-start gap-3 border-b border-slate-200 bg-white p-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-50 text-sm font-medium text-red-700">
+          {step}
+        </span>
+        <div>
+          <h3 className="text-base font-medium text-slate-950">{title}</h3>
+          <p className="mt-1 text-sm leading-6 text-slate-600">{body}</p>
+        </div>
+      </div>
+      <div className="p-3">
+        {imageFailed ? (
+          <div className="grid min-h-[360px] place-items-center rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center">
+            <div>
+              <p className="text-sm font-medium text-slate-800">Screenshot will appear here after upload.</p>
+              <p className="mt-2 break-all text-xs leading-5 text-slate-500">{image}</p>
+            </div>
+          </div>
+        ) : (
+          <img
+            src={image}
+            alt={alt}
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+            className="mx-auto max-h-[620px] w-full rounded-xl border border-slate-200 bg-white object-contain shadow-sm"
+          />
+        )}
+      </div>
+    </div>
+  );
 }
 
 function readStoredAdmin() {
@@ -167,7 +429,7 @@ function LoginPage({ onLogin }) {
         </section>
 
         <form onSubmit={submit} className="rounded-[14px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <img src="/logo.png" alt="City Go Remit logo" className="h-12 w-12 rounded-xl object-cover shadow-sm" />
+          <img src="/logo.png" alt="TrustRemit logo" className="h-12 w-12 rounded-xl object-cover shadow-sm" />
           <h2 className="mt-7 text-2xl font-medium text-slate-950">Admin Login</h2>
           <p className="mt-2 text-sm text-slate-500">Sign in with your authorized admin account.</p>
 
@@ -210,9 +472,9 @@ function AdminShell({ admin, onAdminChange, onLogout }) {
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-[min(22rem,calc(100vw-1rem))] flex-col border-r border-slate-200 bg-white/95 px-4 py-4 shadow-2xl shadow-slate-950/10 backdrop-blur transition duration-300 lg:w-[19rem] lg:translate-x-0 lg:bg-white lg:shadow-none ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between rounded-[14px] border border-slate-200 bg-slate-50 p-3">
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/logo.png" alt="City Go Remit logo" className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-sm" />
+            <img src="/logo.png" alt="TrustRemit logo" className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-sm" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-950">City Go Remit</p>
+              <p className="truncate text-sm font-medium text-slate-950">TrustRemit</p>
               <p className="truncate text-xs text-slate-500">Secure Admin Console</p>
             </div>
           </div>
@@ -221,7 +483,7 @@ function AdminShell({ admin, onAdminChange, onLogout }) {
 
         <div className="mt-5 rounded-[14px] border border-red-100 bg-red-50 px-4 py-3">
           <p className="text-xs uppercase tracking-[0.18em] text-red-600">Workspace</p>
-          <p className="mt-1 text-sm font-medium text-slate-900">City Go Remit Operations</p>
+          <p className="mt-1 text-sm font-medium text-slate-900">TrustRemit Operations</p>
         </div>
 
         <nav className="mt-5 flex-1 space-y-1 overflow-y-auto pr-1">
@@ -489,7 +751,7 @@ function Dashboard({ onNavigate }) {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.24em] text-red-300">Operations Overview</p>
-            <h2 className="mt-2 text-2xl font-medium">City Go Remit Command Dashboard</h2>
+            <h2 className="mt-2 text-2xl font-medium">TrustRemit Command Dashboard</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Monitor wallet activity, pending approvals, support pressure, notification reach and growth signals in one clean control room.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex">
@@ -2620,6 +2882,7 @@ function NotificationsPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [userSearch, setUserSearch] = useState('');
   const [form, setForm] = useState({
     audience: 'all',
     user_id: '',
@@ -2648,6 +2911,10 @@ function NotificationsPage() {
 
   async function send(event) {
     event.preventDefault();
+    if (form.audience === 'user' && !form.user_id) {
+      setError('Please search and select a user first.');
+      return;
+    }
     setSending(true);
     setError('');
     setNotice('');
@@ -2666,6 +2933,19 @@ function NotificationsPage() {
   }
 
   const users = data?.users || [];
+  const filteredUsers = useMemo(() => {
+    const keyword = userSearch.trim().toLowerCase();
+
+    if (!keyword) return users;
+
+    return users.filter((user) => [
+      user.name,
+      user.email,
+      user.phone,
+      user.status,
+    ].filter(Boolean).join(' ').toLowerCase().includes(keyword));
+  }, [users, userSearch]);
+  const selectedUser = users.find((user) => String(user.id) === String(form.user_id));
 
   return (
     <div className="space-y-5">
@@ -2704,17 +2984,58 @@ function NotificationsPage() {
         <form onSubmit={send} className="grid gap-5 lg:grid-cols-[1fr_360px]">
           <Panel title="Compose Notification">
             <div className="space-y-4">
-              <SelectField label="Audience" value={form.audience} onChange={(audience) => setForm({ ...form, audience })} options={['all', 'user']} />
+              <SelectField label="Audience" value={form.audience} onChange={(audience) => setForm({ ...form, audience, user_id: audience === 'all' ? '' : form.user_id })} options={['all', 'user']} />
               {form.audience === 'user' ? (
-                <label className="block">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <span className="mb-2 block text-sm font-medium text-slate-700">Select User</span>
-                  <select value={form.user_id} onChange={(event) => setForm({ ...form, user_id: event.target.value })} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none transition focus:border-red-400 focus:bg-white">
-                    <option value="">Choose user</option>
-                    {users.map((user) => (
-                      <option key={user.id} value={user.id}>{user.name} · {user.email} · {user.active_device_tokens_count} devices</option>
-                    ))}
-                  </select>
-                </label>
+                  <div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3">
+                    <Search size={16} className="text-slate-400" />
+                    <input
+                      value={userSearch}
+                      onChange={(event) => setUserSearch(event.target.value)}
+                      placeholder="Search by name, email or phone"
+                      className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
+                    />
+                  </div>
+
+                  {selectedUser ? (
+                    <div className="mb-3 flex items-center justify-between rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm">
+                      <span className="min-w-0 truncate text-red-700">
+                        Selected: {selectedUser.name} - {selectedUser.email}
+                      </span>
+                      <button type="button" onClick={() => setForm({ ...form, user_id: '' })} className="ml-3 text-xs font-medium text-red-600">
+                        Clear
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {filteredUsers.map((user) => {
+                      const active = String(user.id) === String(form.user_id);
+
+                      return (
+                        <button
+                          key={user.id}
+                          type="button"
+                          onClick={() => setForm({ ...form, user_id: user.id })}
+                          className={`w-full rounded-lg border px-3 py-3 text-left transition ${active ? 'border-red-300 bg-white shadow-sm' : 'border-slate-200 bg-white hover:border-red-200'}`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>
+                              <p className="mt-1 truncate text-xs text-slate-500">{user.email}</p>
+                              {user.phone ? <p className="mt-1 truncate text-xs text-slate-400">{user.phone}</p> : null}
+                            </div>
+                            <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] ${user.active_device_tokens_count ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {user.active_device_tokens_count} devices
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {!filteredUsers.length ? <p className="px-1 py-3 text-sm text-slate-500">No matching users found.</p> : null}
+                  </div>
+                </div>
               ) : null}
               <Field label="Title" value={form.title} onChange={(title) => setForm({ ...form, title })} required />
               <label className="block">
@@ -2733,7 +3054,7 @@ function NotificationsPage() {
 
           <Panel title="Registered Users">
             <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">
-              {users.map((user) => (
+              {filteredUsers.map((user) => (
                 <div key={user.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <p className="font-medium text-slate-900">{user.name}</p>
                   <p className="mt-1 text-xs text-slate-500">{user.email}</p>
@@ -2743,7 +3064,7 @@ function NotificationsPage() {
                   </div>
                 </div>
               ))}
-              {!users.length ? <p className="text-sm text-slate-500">No users found.</p> : null}
+              {!filteredUsers.length ? <p className="text-sm text-slate-500">No users found.</p> : null}
             </div>
           </Panel>
         </form>
@@ -2873,7 +3194,7 @@ function GeneralSettingsPage() {
     youtube_url: '',
     telegram_url: '',
     home_popup_enabled: true,
-    home_popup_title: 'Welcome to City Go Remit',
+    home_popup_title: 'Welcome to TrustRemit',
     home_popup_body: 'Manage payments, transfers and account services securely from one place.',
     home_popup_button_text: 'Continue',
     home_popup_image_url: '',
@@ -2918,7 +3239,7 @@ function GeneralSettingsPage() {
         youtube_url: response.data.settings?.youtube_url || '',
         telegram_url: response.data.settings?.telegram_url || '',
         home_popup_enabled: response.data.settings?.home_popup_enabled !== false,
-        home_popup_title: response.data.settings?.home_popup_title || 'Welcome to City Go Remit',
+        home_popup_title: response.data.settings?.home_popup_title || 'Welcome to TrustRemit',
         home_popup_body: response.data.settings?.home_popup_body || 'Manage payments, transfers and account services securely from one place.',
         home_popup_button_text: response.data.settings?.home_popup_button_text || 'Continue',
         home_popup_image_url: response.data.settings?.home_popup_image_url || '',
@@ -2970,7 +3291,7 @@ function GeneralSettingsPage() {
         youtube_url: response.data.settings?.youtube_url || '',
         telegram_url: response.data.settings?.telegram_url || '',
         home_popup_enabled: response.data.settings?.home_popup_enabled !== false,
-        home_popup_title: response.data.settings?.home_popup_title || 'Welcome to City Go Remit',
+        home_popup_title: response.data.settings?.home_popup_title || 'Welcome to TrustRemit',
         home_popup_body: response.data.settings?.home_popup_body || 'Manage payments, transfers and account services securely from one place.',
         home_popup_button_text: response.data.settings?.home_popup_button_text || 'Continue',
         home_popup_image_url: response.data.settings?.home_popup_image_url || '',
@@ -3062,7 +3383,7 @@ function GeneralSettingsPage() {
                     value={form.home_popup_title}
                     onChange={(event) => setForm({ ...form, home_popup_title: event.target.value })}
                     className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-red-400"
-                    placeholder="Welcome to City Go Remit"
+                    placeholder="Welcome to TrustRemit"
                   />
                 </label>
                 <label className="block">

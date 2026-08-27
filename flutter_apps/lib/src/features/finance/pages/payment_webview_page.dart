@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class PaymentWebViewPage extends StatefulWidget {
@@ -19,13 +20,19 @@ class PaymentWebViewPage extends StatefulWidget {
 class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
   late final WebViewController _controller;
   int _progress = 0;
+  double _webScrollY = 0;
 
+  static const MethodChannel _layoutChannel = MethodChannel(
+    'city_go_remit/layout',
+  );
   static const double _topMaskHeight = 78;
   static const double _bottomMaskHeight = 220;
+  static const double _bottomPrivacyCoverHeight = 69;
 
   @override
   void initState() {
     super.initState();
+    _lockKeyboardOverlay();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
@@ -35,12 +42,32 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
           onPageFinished: (_) => setState(() => _progress = 100),
         ),
       )
+      ..setOnScrollPositionChange((change) {
+        if (!mounted) return;
+        final nextScrollY = change.y.clamp(0, _bottomMaskHeight).toDouble();
+        if ((nextScrollY - _webScrollY).abs() < 1) return;
+        setState(() => _webScrollY = nextScrollY);
+      })
       ..loadRequest(Uri.parse(widget.url));
   }
 
   @override
+  void dispose() {
+    _restoreKeyboardResize();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 80;
+    final topMaskOffset = keyboardVisible
+        ? -_webScrollY.clamp(0, _topMaskHeight).toDouble()
+        : 0.0;
+    final bottomMaskOffset = keyboardVisible ? _webScrollY : 0.0;
+    final bottomCoverOpacity = keyboardVisible && _webScrollY > 10 ? 1.0 : 0.0;
+
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -57,37 +84,86 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_progress < 100)
-            LinearProgressIndicator(
-              value: _progress <= 0 ? null : _progress / 100,
-              minHeight: 3,
-              color: AppColors.financePrimary,
-              backgroundColor: AppColors.financeLine,
+      body: MediaQuery(
+        data: MediaQuery.of(context).copyWith(viewInsets: EdgeInsets.zero),
+        child: Column(
+          children: [
+            if (_progress < 100)
+              LinearProgressIndicator(
+                value: _progress <= 0 ? null : _progress / 100,
+                minHeight: 3,
+                color: AppColors.financePrimary,
+                backgroundColor: AppColors.financeLine,
+              ),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  WebViewWidget(controller: _controller),
+                  Positioned(
+                    left: 0,
+                    top: topMaskOffset,
+                    right: 0,
+                    height: _topMaskHeight,
+                    child: _GatewayTopMask(title: widget.title),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: bottomMaskOffset + _bottomMaskHeight - 1,
+                    height: _bottomPrivacyCoverHeight,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 120),
+                        opacity: bottomCoverOpacity,
+                        child: const _GatewayPrivacyCover(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: bottomMaskOffset,
+                    height: _bottomMaskHeight,
+                    child: const _GatewayBottomMask(),
+                  ),
+                ],
+              ),
             ),
-          Expanded(
-            child: Stack(
-              children: [
-                WebViewWidget(controller: _controller),
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  right: 0,
-                  height: _topMaskHeight,
-                  child: _GatewayTopMask(title: widget.title),
-                ),
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: _bottomMaskHeight,
-                  child: _GatewayBottomMask(),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _lockKeyboardOverlay() async {
+    try {
+      await _layoutChannel.invokeMethod('lockKeyboardOverlay');
+    } catch (_) {}
+  }
+
+  Future<void> _restoreKeyboardResize() async {
+    try {
+      await _layoutChannel.invokeMethod('restoreKeyboardResize');
+    } catch (_) {}
+  }
+}
+
+class _GatewayPrivacyCover extends StatelessWidget {
+  const _GatewayPrivacyCover();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: .92),
+            Colors.white,
+          ],
+        ),
       ),
     );
   }
@@ -238,7 +314,7 @@ class _GatewayBottomMask extends StatelessWidget {
                 border: Border.all(color: AppColors.financeLine),
               ),
               child: const Text(
-                'City Go Remit Payment',
+                'TrustRemit Payment',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

@@ -57,7 +57,7 @@ class AppText {
   }
 
   static const _en = {
-    'app_title': 'City Go Remit',
+    'app_title': 'TrustRemit',
     'available_balance': 'Available Balance',
     'tap_to_show_balance': 'Tap to show balance',
     'tap_to_hide_balance': 'Tap to hide balance',
@@ -72,7 +72,7 @@ class AppText {
     'amount_limit_message': 'Amount must be between BDT :min and BDT :max.',
     'payment_link_unavailable': 'Payment link is not available right now.',
     'maintenance_title': 'We’ll be back shortly',
-    'maintenance_body': 'City Go Remit is currently under scheduled maintenance. Please try again in a little while.',
+    'maintenance_body': 'TrustRemit is currently under scheduled maintenance. Please try again in a little while.',
     'try_again': 'Try Again',
     'service_unavailable': 'This service is temporarily unavailable.',
     'account_blocked_title': 'Account Blocked',
@@ -94,7 +94,7 @@ class AppText {
     'appearance': 'Appearance',
     'appearance_subtitle': 'Light mode',
     'sign_out': 'Sign Out',
-    'logout_title': 'Sign out from City Go Remit?',
+    'logout_title': 'Sign out from TrustRemit?',
     'logout_body':
         'You will need to sign in again to access your wallet and account settings.',
     'cancel': 'Cancel',
@@ -290,7 +290,7 @@ class AppText {
   };
 
   static const _bn = {
-    'app_title': 'City Go Remit',
+    'app_title': 'TrustRemit',
     'available_balance': 'উপলব্ধ ব্যালেন্স',
     'tap_to_show_balance': 'ব্যালেন্স দেখতে ট্যাপ করুন',
     'tap_to_hide_balance': 'ব্যালেন্স লুকাতে ট্যাপ করুন',
@@ -305,7 +305,7 @@ class AppText {
     'amount_limit_message': 'পরিমাণ BDT :min থেকে BDT :max এর মধ্যে হতে হবে।',
     'payment_link_unavailable': 'পেমেন্ট লিংক এখন পাওয়া যাচ্ছে না।',
     'maintenance_title': 'আমরা শিগগিরই ফিরছি',
-    'maintenance_body': 'City Go Remit এখন মেইনটেন্যান্সে আছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    'maintenance_body': 'TrustRemit এখন মেইনটেন্যান্সে আছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
     'try_again': 'আবার চেষ্টা করুন',
     'service_unavailable': 'এই সার্ভিসটি সাময়িকভাবে বন্ধ আছে।',
     'account_blocked_title': 'অ্যাকাউন্ট ব্লক করা হয়েছে',
@@ -328,7 +328,7 @@ class AppText {
     'appearance': 'অ্যাপিয়ারেন্স',
     'appearance_subtitle': 'লাইট মোড',
     'sign_out': 'সাইন আউট',
-    'logout_title': 'City Go Remit থেকে সাইন আউট করবেন?',
+    'logout_title': 'TrustRemit থেকে সাইন আউট করবেন?',
     'logout_body':
         'ওয়ালেট ও অ্যাকাউন্ট সেটিংস ব্যবহার করতে আবার সাইন ইন করতে হবে।',
     'cancel': 'ক্যানসেল',

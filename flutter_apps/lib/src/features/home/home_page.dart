@@ -105,7 +105,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: true,
       builder: (context) => _HomePopupDialog(
-        title: title.isEmpty ? 'City Go Remit' : title,
+        title: title.isEmpty ? 'TrustRemit' : title,
         body: body,
         buttonText: buttonText.isEmpty ? 'Continue' : buttonText,
         imageUrl: imageUrl,

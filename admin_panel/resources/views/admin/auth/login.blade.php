@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin Login | {{ config('app.name', 'City Go Remit') }}</title>
+    <title>Admin Login | {{ config('app.name', 'TrustRemit') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/brand/favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -271,9 +271,9 @@
 <body>
     <main class="login-card">
         <section class="login-head">
-            <img class="login-icon" src="{{ asset('assets/brand/logo.png') }}" alt="{{ config('app.name', 'City Go Remit') }} logo">
+            <img class="login-icon" src="{{ asset('assets/brand/logo.png') }}" alt="{{ config('app.name', 'TrustRemit') }} logo">
             <div>
-                <h1>City Go Remit Administrative System</h1>
+                <h1>TrustRemit Administrative System</h1>
                 <p class="subtitle">Sign in to access your administrative workspace.</p>
             </div>
         </section>

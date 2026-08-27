@@ -79,7 +79,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('CITY GO REMIT', style: TextStyle(color: AppColors.financePrimary, fontSize: 12, letterSpacing: 2.4, fontWeight: FontWeight.w500)),
+                          const Text('TRUSTREMIT', style: TextStyle(color: AppColors.financePrimary, fontSize: 12, letterSpacing: 2.4, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 10),
                           Text(_receipt!['title']?.toString() ?? 'Transaction Receipt', style: const TextStyle(color: AppColors.ink, fontSize: 24, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 18),

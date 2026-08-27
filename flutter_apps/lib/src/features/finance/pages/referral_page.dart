@@ -36,7 +36,7 @@ class ReferralPage extends StatelessWidget {
                   children: [
                     const Icon(Icons.group_add_rounded, color: AppColors.financePrimary, size: 42),
                     const SizedBox(height: 14),
-                    const Text('Invite friends to City Go Remit', style: TextStyle(color: AppColors.ink, fontSize: 24, fontWeight: FontWeight.w500)),
+                    const Text('Invite friends to TrustRemit', style: TextStyle(color: AppColors.ink, fontSize: 24, fontWeight: FontWeight.w500)),
                     const SizedBox(height: 8),
                     const Text('Share your code. When your friend creates an account, referral rewards will be added automatically if admin keeps the campaign active.', style: TextStyle(color: AppColors.financeMuted, height: 1.45)),
                     const SizedBox(height: 20),

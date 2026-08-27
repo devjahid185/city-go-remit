@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DeviceLoginLog;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\AccessBlockService;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,15 +16,20 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:120'],
+            'client_device_id' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'max:40'],
             'location' => ['nullable', 'string', 'max:120'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $credentials['email'])) {
+            return $this->blockedResponse();
+        }
 
         $user = User::query()
             ->where('email', $credentials['email'])
@@ -36,6 +42,8 @@ class AuthController extends Controller
         }
 
         if ($user->isBanned()) {
+            $accessBlockService->blockUserAccess($user, $request);
+
             return response()->json([
                 'message' => 'Your account has been banned. Please contact support.',
                 'account_banned' => true,
@@ -56,6 +64,7 @@ class AuthController extends Controller
             'user_id' => $user->id,
             'email' => $user->email,
             'device_name' => $credentials['device_name'] ?? null,
+            'device_id' => $accessBlockService->deviceId($request),
             'platform' => $credentials['platform'] ?? null,
             'ip_address' => $request->ip(),
             'location' => $credentials['location'] ?? null,
@@ -68,11 +77,15 @@ class AuthController extends Controller
         ]);
     }
 
-    public function profile(Request $request): JsonResponse
+    public function profile(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         $user = User::query()
             ->where('email', $data['email'])
@@ -97,7 +110,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'current_email' => ['required', 'email'],
@@ -117,6 +130,10 @@ class AuthController extends Controller
         ]);
 
         $user = User::query()->where('email', $data['current_email'])->first();
+
+        if ($accessBlockService->isBlocked($request, $data['current_email'])) {
+            return $this->blockedResponse();
+        }
 
         if (! $user) {
             return response()->json([
@@ -178,14 +195,19 @@ class AuthController extends Controller
         ]);
     }
 
-    public function googleLogin(Request $request): JsonResponse
+    public function googleLogin(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'id_token' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:120'],
+            'client_device_id' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'max:40'],
             'location' => ['nullable', 'string', 'max:120'],
         ]);
+
+        if ($accessBlockService->isBlocked($request)) {
+            return $this->blockedResponse();
+        }
 
         $googleUser = $this->verifiedGoogleUser($data['id_token']);
 
@@ -195,12 +217,18 @@ class AuthController extends Controller
             ], 422);
         }
 
+        if ($accessBlockService->isBlocked($request, $googleUser['email'])) {
+            return $this->blockedResponse();
+        }
+
         $user = User::query()
             ->where('email', $googleUser['email'])
             ->orWhere('google_id', $googleUser['google_id'])
             ->first();
 
         if ($user?->isBanned()) {
+            $accessBlockService->blockUserAccess($user, $request);
+
             return response()->json([
                 'message' => 'Your account has been banned. Please contact support.',
                 'account_banned' => true,
@@ -239,7 +267,7 @@ class AuthController extends Controller
             ])->save();
         }
 
-        $this->logDeviceLogin($user, $request, $data);
+        $this->logDeviceLogin($user, $request, $data, $accessBlockService);
 
         return response()->json([
             'message' => 'Google login successful.',
@@ -247,11 +275,15 @@ class AuthController extends Controller
         ]);
     }
 
-    public function forgotPassword(Request $request, OtpService $otpService): JsonResponse
+    public function forgotPassword(Request $request, OtpService $otpService, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         if (User::query()->where('email', $data['email'])->exists()) {
             $otpService->issue($data['email'], OtpService::PASSWORD_RESET);
@@ -262,13 +294,17 @@ class AuthController extends Controller
         ]);
     }
 
-    public function resetPasswordWithOtp(Request $request, OtpService $otpService): JsonResponse
+    public function resetPasswordWithOtp(Request $request, OtpService $otpService, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'otp' => ['required', 'digits:6'],
             'password' => ['required', 'string', 'confirmed'],
         ]);
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         $verification = $otpService->verify($data['email'], OtpService::PASSWORD_RESET, $data['otp']);
 
@@ -298,7 +334,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function changePassword(Request $request): JsonResponse
+    public function changePassword(Request $request, AccessBlockService $accessBlockService): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
@@ -307,6 +343,10 @@ class AuthController extends Controller
         ]);
 
         $user = User::query()->where('email', $data['email'])->first();
+
+        if ($accessBlockService->isBlocked($request, $data['email'])) {
+            return $this->blockedResponse();
+        }
 
         if (! $user || ! Hash::check($data['current_password'], $user->password)) {
             return response()->json([
@@ -405,12 +445,13 @@ class AuthController extends Controller
         ];
     }
 
-    private function logDeviceLogin(User $user, Request $request, array $data): void
+    private function logDeviceLogin(User $user, Request $request, array $data, AccessBlockService $accessBlockService): void
     {
         DeviceLoginLog::query()->create([
             'user_id' => $user->id,
             'email' => $user->email,
             'device_name' => $data['device_name'] ?? null,
+            'device_id' => $accessBlockService->deviceId($request),
             'platform' => $data['platform'] ?? null,
             'ip_address' => $request->ip(),
             'location' => $data['location'] ?? null,
@@ -418,10 +459,18 @@ class AuthController extends Controller
         ]);
     }
 
+    private function blockedResponse(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'This device or network is blocked. Please contact support.',
+            'access_blocked' => true,
+        ], 403);
+    }
+
     private function newReferralCode(): string
     {
         do {
-            $code = 'CGR'.Str::upper(Str::random(8));
+            $code = 'TR'.Str::upper(Str::random(8));
         } while (User::query()->where('referral_code', $code)->exists());
 
         return $code;

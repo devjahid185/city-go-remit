@@ -19,7 +19,7 @@
                     <tr>
                         <td style="padding:26px 28px 20px;border-bottom:1px solid #edf1f5;">
                             <div style="display:inline-block;padding:10px 14px;border:1px solid #d7e2df;border-radius:14px;background:#f4faf8;color:{{ $accent }};font-size:14px;font-weight:700;">
-                                City Go Remit
+                                TrustRemit
                             </div>
                             <h1 style="margin:22px 0 8px;font-size:26px;line-height:1.25;color:#111c2d;">{{ $heading }}</h1>
                             <p style="margin:0;font-size:15px;line-height:1.7;color:#4c5b68;">{{ $intro }}</p>
@@ -51,7 +51,7 @@
                     </tr>
                     <tr>
                         <td style="padding:18px 28px;background:#fbfcfe;border-top:1px solid #edf1f5;color:#71808d;font-size:12px;line-height:1.6;text-align:center;">
-                            Sent by City Go Remit security system. Please do not reply to this automated email.
+                            Sent by TrustRemit security system. Please do not reply to this automated email.
                         </td>
                     </tr>
                 </table>

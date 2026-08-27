@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val channelName = "city_go_remit/notifications"
     private val linkChannelName = "city_go_remit/links"
+    private val layoutChannelName = "city_go_remit/layout"
     private val notificationChannelId = "city_go_remit_updates"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -30,7 +32,7 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
 
-                val title = call.argument<String>("title") ?: "City Go Remit"
+                val title = call.argument<String>("title") ?: "TrustRemit"
                 val body = call.argument<String>("body") ?: ""
                 showForegroundNotification(title, body)
                 result.success(true)
@@ -45,6 +47,21 @@ class MainActivity : FlutterActivity() {
 
                 val url = call.argument<String>("url") ?: ""
                 result.success(openUrl(url))
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, layoutChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "lockKeyboardOverlay" -> {
+                        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+                        result.success(true)
+                    }
+                    "restoreKeyboardResize" -> {
+                        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
             }
     }
 
@@ -68,7 +85,7 @@ class MainActivity : FlutterActivity() {
 
         val channel = NotificationChannel(
             notificationChannelId,
-            "City Go Remit Updates",
+            "TrustRemit Updates",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Transaction and account updates"

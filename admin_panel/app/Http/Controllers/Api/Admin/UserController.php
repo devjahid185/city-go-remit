@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccessBlockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -61,13 +62,21 @@ class UserController extends Controller
         return response()->json(['user' => $user]);
     }
 
-    public function update(Request $request, User $user): JsonResponse
+    public function update(Request $request, User $user, AccessBlockService $accessBlockService): JsonResponse
     {
+        $previousStatus = $user->status;
         $user->update($this->validatedData($request, $user));
+        $user = $user->fresh();
+
+        if ($user->status === 'banned') {
+            $accessBlockService->blockUserAccess($user, $request, $user->ban_reason, false);
+        } elseif ($previousStatus === 'banned') {
+            $accessBlockService->unblockUserAccess($user);
+        }
 
         return response()->json([
             'message' => 'User updated successfully.',
-            'user' => $user->fresh(),
+            'user' => $user,
         ]);
     }
 

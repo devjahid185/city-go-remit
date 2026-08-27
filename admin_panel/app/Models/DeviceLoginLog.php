@@ -11,6 +11,7 @@ class DeviceLoginLog extends Model
         'user_id',
         'email',
         'device_name',
+        'device_id',
         'platform',
         'ip_address',
         'location',

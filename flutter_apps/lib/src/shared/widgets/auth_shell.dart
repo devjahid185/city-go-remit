@@ -124,7 +124,7 @@ class _BrandHeader extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const Text(
-          'City Go Remit',
+          'TrustRemit',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.financePrimary,

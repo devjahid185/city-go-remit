@@ -47,7 +47,7 @@ Route::get('/run-admin-reset', function () {
     User::query()->updateOrCreate([
         'email' => $email,
     ], [
-        'name' => env('ADMIN_NAME', 'City Go Remit Admin'),
+        'name' => env('ADMIN_NAME', 'TrustRemit Admin'),
         'password' => Hash::make($password),
         'is_admin' => true,
         'status' => 'active',

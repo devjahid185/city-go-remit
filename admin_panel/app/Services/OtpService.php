@@ -99,18 +99,18 @@ class OtpService
     {
         return match ($purpose) {
             self::REGISTER => [
-                'subject' => 'Verify your City Go Remit account',
+                'subject' => 'Verify your TrustRemit account',
                 'heading' => 'Verify your new account',
-                'intro' => 'Use this one-time password to complete your City Go Remit account registration.',
+                'intro' => 'Use this one-time password to complete your TrustRemit account registration.',
                 'accent' => '#00503a',
                 'badge' => 'Account Verification',
                 'details' => [],
                 'footerNote' => 'If you did not request a new account, you can safely ignore this email.',
             ],
             self::PASSWORD_RESET => [
-                'subject' => 'Reset your City Go Remit password',
+                'subject' => 'Reset your TrustRemit password',
                 'heading' => 'Reset your password safely',
-                'intro' => 'Use this one-time password to reset your City Go Remit account password.',
+                'intro' => 'Use this one-time password to reset your TrustRemit account password.',
                 'accent' => '#7c2d12',
                 'badge' => 'Password Reset',
                 'details' => [],
@@ -195,7 +195,7 @@ class OtpService
                 'footerNote' => 'If you did not start this internet offer purchase, do not share this code with anyone.',
             ],
             default => [
-                'subject' => 'Your City Go Remit verification code',
+                'subject' => 'Your TrustRemit verification code',
                 'heading' => 'Confirm your request',
                 'intro' => 'Use this one-time password to continue your request.',
                 'accent' => '#00503a',

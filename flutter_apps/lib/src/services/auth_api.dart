@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_apps/src/services/api_result.dart';
 import 'package:flutter_apps/src/services/internet_guard.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthApi {
   AuthApi({
@@ -540,7 +542,7 @@ class AuthApi {
     try {
       final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
       final response = await http
-          .get(uri, headers: {'Accept': 'application/json'})
+          .get(uri, headers: await _headers())
           .timeout(const Duration(seconds: 15));
 
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -561,14 +563,12 @@ class AuthApi {
     if (!await _ensureOnline(showDialog: showOfflineAlert)) return _offlineResult;
 
     try {
+      final bodyPayload = await _payloadWithDevice(payload);
       final response = await http
           .post(
             Uri.parse('$baseUrl$path'),
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode(payload),
+            headers: await _headers(contentType: true),
+            body: jsonEncode(bodyPayload),
           )
           .timeout(const Duration(seconds: 15));
 
@@ -593,10 +593,7 @@ class AuthApi {
       final response = await http
           .put(
             Uri.parse('$baseUrl$path'),
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
+            headers: await _headers(contentType: true),
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 15));
@@ -622,10 +619,7 @@ class AuthApi {
       final response = await http
           .delete(
             Uri.parse('$baseUrl$path'),
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
+            headers: await _headers(contentType: true),
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 15));
@@ -655,8 +649,8 @@ class AuthApi {
 
     try {
       final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'));
-      request.headers['Accept'] = 'application/json';
-      request.fields.addAll(payload);
+      request.headers.addAll(await _headers());
+      request.fields.addAll(await _payloadWithDevice(payload));
       request.files.add(
         http.MultipartFile.fromBytes(fileField, fileBytes, filename: fileName),
       );
@@ -682,10 +676,41 @@ class AuthApi {
     return InternetGuard.ensureOnline(showDialog: showDialog);
   }
 
+  Future<Map<String, String>> _headers({bool contentType = false}) async {
+    return {
+      'Accept': 'application/json',
+      'X-Device-Id': await _clientDeviceId(),
+      if (contentType) 'Content-Type': 'application/json',
+    };
+  }
+
+  Future<Map<String, String>> _payloadWithDevice(Map<String, String> payload) async {
+    return {
+      ...payload,
+      'client_device_id': await _clientDeviceId(),
+    };
+  }
+
+  Future<String> _clientDeviceId() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString(_clientDeviceIdKey);
+
+    if (saved != null && saved.trim().isNotEmpty) {
+      return saved;
+    }
+
+    final random = Random.secure().nextInt(0x7fffffff).toRadixString(16);
+    final deviceId = 'cgr-${DateTime.now().microsecondsSinceEpoch}-$random';
+    await preferences.setString(_clientDeviceIdKey, deviceId);
+
+    return deviceId;
+  }
+
   static const _offlineResult = ApiResult(
     ok: false,
     message: 'No internet connection. Please check your connection and try again.',
   );
+  static const _clientDeviceIdKey = 'cgr_client_device_id';
 
   String _safeMessage(String? message, String fallback) {
     final cleaned = (message ?? fallback)

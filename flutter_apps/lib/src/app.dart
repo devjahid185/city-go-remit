@@ -4,14 +4,14 @@ import 'package:flutter_apps/src/core/app_navigator.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/auth/splash_page.dart';
 
-class CityGoRemitApp extends StatefulWidget {
-  const CityGoRemitApp({super.key});
+class TrustRemitApp extends StatefulWidget {
+  const TrustRemitApp({super.key});
 
   @override
-  State<CityGoRemitApp> createState() => _CityGoRemitAppState();
+  State<TrustRemitApp> createState() => _TrustRemitAppState();
 }
 
-class _CityGoRemitAppState extends State<CityGoRemitApp> {
+class _TrustRemitAppState extends State<TrustRemitApp> {
   @override
   void initState() {
     super.initState();

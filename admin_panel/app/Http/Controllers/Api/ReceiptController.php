@@ -113,7 +113,7 @@ class ReceiptController extends Controller
     private function base(string $title, string $transactionId, string $email, float $amount, string $status, array $details, mixed $date): array
     {
         return [
-            'brand' => 'City Go Remit',
+            'brand' => 'TrustRemit',
             'title' => $title,
             'transaction_id' => $transactionId,
             'email' => $email,
@@ -131,6 +131,6 @@ class ReceiptController extends Controller
             ->map(fn ($value, $key) => "<tr><td>{$key}</td><td>{$value}</td></tr>")
             ->implode('');
 
-        return "<!doctype html><html><head><meta charset='utf-8'><title>{$receipt['brand']} Receipt</title><style>body{font-family:Inter,Arial,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#0f172a}.card{max-width:560px;margin:auto;background:white;border:1px solid #e2e8f0;border-radius:18px;padding:28px}.brand{color:#dc2626;letter-spacing:.18em;text-transform:uppercase;font-size:12px}.amount{font-size:34px;margin:18px 0}.ok{display:inline-block;background:#dcfce7;color:#166534;border-radius:999px;padding:8px 12px;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:22px}td{padding:12px 0;border-bottom:1px solid #e2e8f0}td:last-child{text-align:right;font-weight:500}.footer{margin-top:22px;color:#64748b;font-size:13px}</style></head><body><div class='card'><div class='brand'>{$receipt['brand']}</div><h1>{$receipt['title']} Receipt</h1><div class='amount'>{$receipt['amount_text']}</div><span class='ok'>{$receipt['status']}</span><table><tr><td>Transaction ID</td><td>{$receipt['transaction_id']}</td></tr><tr><td>Email</td><td>{$receipt['email']}</td></tr><tr><td>Date</td><td>{$receipt['date']}</td></tr>{$rows}</table><p class='footer'>This is a system generated receipt from City Go Remit.</p></div></body></html>";
+        return "<!doctype html><html><head><meta charset='utf-8'><title>{$receipt['brand']} Receipt</title><style>body{font-family:Inter,Arial,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#0f172a}.card{max-width:560px;margin:auto;background:white;border:1px solid #e2e8f0;border-radius:18px;padding:28px}.brand{color:#dc2626;letter-spacing:.18em;text-transform:uppercase;font-size:12px}.amount{font-size:34px;margin:18px 0}.ok{display:inline-block;background:#dcfce7;color:#166534;border-radius:999px;padding:8px 12px;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:22px}td{padding:12px 0;border-bottom:1px solid #e2e8f0}td:last-child{text-align:right;font-weight:500}.footer{margin-top:22px;color:#64748b;font-size:13px}</style></head><body><div class='card'><div class='brand'>{$receipt['brand']}</div><h1>{$receipt['title']} Receipt</h1><div class='amount'>{$receipt['amount_text']}</div><span class='ok'>{$receipt['status']}</span><table><tr><td>Transaction ID</td><td>{$receipt['transaction_id']}</td></tr><tr><td>Email</td><td>{$receipt['email']}</td></tr><tr><td>Date</td><td>{$receipt['date']}</td></tr>{$rows}</table><p class='footer'>This is a system generated receipt from TrustRemit.</p></div></body></html>";
     }
 }

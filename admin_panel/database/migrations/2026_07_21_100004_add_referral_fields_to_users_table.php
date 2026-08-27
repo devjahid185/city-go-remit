@@ -26,7 +26,7 @@ return new class extends Migration
 
         DB::table('users')->whereNull('referral_code')->orderBy('id')->get(['id'])->each(function ($user): void {
             DB::table('users')->where('id', $user->id)->update([
-                'referral_code' => 'CGR'.$user->id.Str::upper(Str::random(5)),
+                'referral_code' => 'TR'.$user->id.Str::upper(Str::random(5)),
             ]);
         });
     }

@@ -21,7 +21,7 @@ class MobileRechargeController extends Controller
         $data = $this->validatedRechargeData($request);
 
         if ($settings->maintenanceEnabled()) {
-            return response()->json(['message' => 'City Go Remit is under maintenance. Please try again later.'], 503);
+            return response()->json(['message' => 'TrustRemit is under maintenance. Please try again later.'], 503);
         }
 
         if (! $settings->serviceEnabled(AppServiceSettings::MOBILE_RECHARGE)) {

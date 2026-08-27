@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/features/finance/pages/beneficiaries_page.dart';
@@ -23,6 +24,11 @@ class FinanceSettingsTab extends StatefulWidget {
 
 class _FinanceSettingsTabState extends State<FinanceSettingsTab> {
   late Future<AppSession> _sessionFuture;
+  static const MethodChannel _linkChannel = MethodChannel('city_go_remit/links');
+  static const String _privacyPolicyUrl = 'https://citygoremit.shop/privacy-policy';
+  static const String _dataDeletionUrl = 'https://citygoremit.shop/data-deletion';
+  static const String _playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.sohojit.city.go.remit';
 
   @override
   void initState() {
@@ -32,6 +38,19 @@ class _FinanceSettingsTabState extends State<FinanceSettingsTab> {
 
   void _refreshSession() {
     setState(() => _sessionFuture = const SessionStore().load());
+  }
+
+  Future<void> _openExternalUrl(String url) async {
+    try {
+      final opened = await _linkChannel.invokeMethod<bool>('openUrl', {'url': url});
+      if (opened == true || !mounted) return;
+    } catch (_) {
+      if (!mounted) return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open this link. Please try again.')),
+    );
   }
 
   @override
@@ -140,6 +159,37 @@ class _FinanceSettingsTabState extends State<FinanceSettingsTab> {
                 ),
               ],
             ),
+            _SettingsSection(
+              title: 'SUPPORT & LEGAL',
+              children: [
+                _SettingsTile(
+                  icon: Icons.privacy_tip_rounded,
+                  title: 'Privacy Policy',
+                  subtitle: 'How your data is collected and protected',
+                  onTap: () => _openExternalUrl(_privacyPolicyUrl),
+                ),
+                _SettingsTile(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Data Deletion Request',
+                  subtitle: 'Request account and personal data deletion',
+                  onTap: () => _openExternalUrl(_dataDeletionUrl),
+                ),
+                _SettingsTile(
+                  icon: Icons.info_rounded,
+                  title: 'About Us',
+                  subtitle: 'Learn more about TrustRemit',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AboutUsPage()),
+                  ),
+                ),
+                _SettingsTile(
+                  icon: Icons.star_rate_rounded,
+                  title: 'Rate TrustRemit',
+                  subtitle: 'Share your feedback and rating',
+                  onTap: () => _openExternalUrl(_playStoreUrl),
+                ),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
               child: OutlinedButton.icon(
@@ -192,6 +242,178 @@ class _FinanceSettingsTabState extends State<FinanceSettingsTab> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppText.t('language_updated'))),
+    );
+  }
+}
+
+class AboutUsPage extends StatelessWidget {
+  const AboutUsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.financeBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.financeBackground,
+        elevation: 0,
+        foregroundColor: AppColors.ink,
+        title: const Text(
+          'About Us',
+          style: TextStyle(fontWeight: FontWeight.w500),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+        children: const [
+          _AboutHero(),
+          SizedBox(height: 16),
+          _AboutCard(
+            icon: Icons.account_balance_wallet_rounded,
+            title: 'What We Do',
+            body:
+                'TrustRemit helps users manage digital wallet balance, add money, recharge, bill payments, bank transfers, wallet withdrawals, offers and support from one simple app.',
+          ),
+          _AboutCard(
+            icon: Icons.verified_user_rounded,
+            title: 'Our Promise',
+            body:
+                'We focus on secure account access, clear transaction history, professional support and a smooth mobile-first experience for everyday financial services.',
+          ),
+          _AboutCard(
+            icon: Icons.support_agent_rounded,
+            title: 'Support',
+            body:
+                'If you need help, use Live Chat inside the app. Our support team can assist with account, payment, transaction and privacy requests.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutHero extends StatelessWidget {
+  const _AboutHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.financeLine),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: .035),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.financePrimary.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.financePrimary.withValues(alpha: .12),
+              ),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_rounded,
+              color: AppColors.financePrimary,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TrustRemit',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  'Secure digital finance services.',
+                  style: TextStyle(
+                    color: AppColors.financeMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutCard extends StatelessWidget {
+  const _AboutCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.financeLine),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: AppColors.financePrimary.withValues(alpha: .08),
+            child: Icon(icon, color: AppColors.financePrimary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    color: AppColors.financeMuted,
+                    height: 1.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
