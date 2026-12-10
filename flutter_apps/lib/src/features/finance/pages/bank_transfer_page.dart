@@ -17,11 +17,8 @@ class BankTransferPage extends StatefulWidget {
 
 class _BankTransferPageState extends State<BankTransferPage> {
   final _formKey = GlobalKey<FormState>();
-  final _branch = TextEditingController();
   final _accountName = TextEditingController();
   final _accountNumber = TextEditingController();
-  final _routingNumber = TextEditingController();
-  final _contactNumber = TextEditingController();
   final _amount = TextEditingController();
   final _otp = TextEditingController();
   final _api = AuthApi();
@@ -46,9 +43,6 @@ class _BankTransferPageState extends State<BankTransferPage> {
     if (!mounted) return;
     setState(() {
       _session = session;
-      if (session.userPhone.trim().isNotEmpty) {
-        _contactNumber.text = session.userPhone.trim();
-      }
     });
     _loadBeneficiaries(session.userEmail);
   }
@@ -64,11 +58,8 @@ class _BankTransferPageState extends State<BankTransferPage> {
 
   @override
   void dispose() {
-    _branch.dispose();
     _accountName.dispose();
     _accountNumber.dispose();
-    _routingNumber.dispose();
-    _contactNumber.dispose();
     _amount.dispose();
     _otp.dispose();
     super.dispose();
@@ -89,22 +80,22 @@ class _BankTransferPageState extends State<BankTransferPage> {
         ? await _api.confirmBankTransfer(
             email: email,
             bankName: _bank,
-            branchName: _branch.text.trim(),
+            branchName: '',
             accountName: _accountName.text.trim(),
             accountNumber: _accountNumber.text.trim(),
-            routingNumber: _routingNumber.text.trim(),
-            contactNumber: _contactNumber.text.trim(),
+            routingNumber: '',
+            contactNumber: '',
             amount: _amount.text.trim(),
             otp: _otp.text.trim(),
           )
         : await _api.requestBankTransferOtp(
             email: email,
             bankName: _bank,
-            branchName: _branch.text.trim(),
+            branchName: '',
             accountName: _accountName.text.trim(),
             accountNumber: _accountNumber.text.trim(),
-            routingNumber: _routingNumber.text.trim(),
-            contactNumber: _contactNumber.text.trim(),
+            routingNumber: '',
+            contactNumber: '',
             amount: _amount.text.trim(),
           );
 
@@ -140,7 +131,7 @@ class _BankTransferPageState extends State<BankTransferPage> {
       provider: _bank,
       accountName: _accountName.text.trim(),
       accountNumber: _accountNumber.text.trim(),
-      mobileNumber: _contactNumber.text.trim(),
+      mobileNumber: '',
       isFavorite: _beneficiaries.isEmpty,
     );
   }
@@ -151,7 +142,6 @@ class _BankTransferPageState extends State<BankTransferPage> {
       if (bangladeshBanks.contains(bank)) _bank = bank;
       _accountName.text = item['account_name']?.toString() ?? '';
       _accountNumber.text = item['account_number']?.toString() ?? '';
-      _contactNumber.text = item['mobile_number']?.toString() ?? '';
       _otpSent = false;
       _otp.clear();
     });
@@ -227,12 +217,6 @@ class _BankTransferPageState extends State<BankTransferPage> {
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    controller: _branch,
-                    label: AppText.t('branch_name'),
-                    hint: AppText.t('branch_name_hint'),
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
                     controller: _accountName,
                     label: AppText.t('account_holder_name'),
                     hint: AppText.t('account_holder_hint'),
@@ -245,20 +229,6 @@ class _BankTransferPageState extends State<BankTransferPage> {
                     hint: AppText.t('bank_account_hint'),
                     keyboardType: TextInputType.number,
                     validator: _accountValidator,
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _routingNumber,
-                    label: AppText.t('routing_number'),
-                    hint: AppText.t('routing_number_hint'),
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _contactNumber,
-                    label: AppText.t('contact_number'),
-                    hint: '01XXXXXXXXX',
-                    keyboardType: TextInputType.phone,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(

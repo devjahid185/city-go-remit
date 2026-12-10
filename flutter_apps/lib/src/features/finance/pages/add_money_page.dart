@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_apps/src/features/finance/pages/payment_webview_page.dar
 import 'package:flutter_apps/src/services/app_runtime_settings.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/location_service.dart';
+import 'package:flutter_apps/src/services/meta_app_events_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/services/sokher_bazar_payment_api.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
@@ -74,9 +77,11 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
 
   double get _inputAmount => double.tryParse(_amount.text.trim()) ?? 0;
   double get _rate => double.tryParse(_selectedRate?['bdt_rate']?.toString() ?? '') ?? 0;
-  double get _fee => double.tryParse(_selectedRate?['service_fee']?.toString() ?? '') ?? 0;
+  double get _incentive => double.tryParse(_selectedRate?['incentive_amount']?.toString() ?? '') ?? 0;
   double get _bdtAmount => _inputAmount * _rate;
-  double get _totalBdt => _bdtAmount + (_inputAmount > 0 ? _fee : 0);
+  double get _incentiveBdt => _inputAmount > 0 ? _inputAmount * _incentive : 0;
+  double get _creditBdt => _bdtAmount + _incentiveBdt;
+  double get _paymentBdt => _bdtAmount;
 
   Future<void> _continuePayment() async {
     if (!AppRuntimeSettings.instance.service('add_money').enabled) {
@@ -84,7 +89,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
       return;
     }
 
-    final amountError = AppRuntimeSettings.instance.amountError('add_money', _totalBdt);
+    final amountError = AppRuntimeSettings.instance.amountError('add_money', _paymentBdt);
     if (amountError != null) {
       showAppMessage(context, amountError);
       return;
@@ -92,8 +97,9 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
 
     setState(() => _initializing = true);
     final session = await const SessionStore().load();
+    final amountText = _paymentBdt.toStringAsFixed(2);
     final result = await _paymentApi.initAddMoney(
-      amount: _totalBdt.toStringAsFixed(2),
+      amount: amountText,
       name: session.userName,
       email: session.userEmail,
       phone: session.userPhone,
@@ -109,12 +115,21 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
     }
 
     final payUrl = result.data['pay_url']?.toString() ?? '';
-    if (payUrl.isEmpty) {
+    final paymentId = result.data['payment_id']?.toString() ?? '';
+    final provider = result.data['payment_provider']?.toString() ?? 'gateway';
+    final shouldCreditBalance = result.data['should_credit_balance'] == true;
+    if (payUrl.isEmpty || paymentId.isEmpty) {
       showAppMessage(context, AppText.t('payment_link_unavailable'));
       return;
     }
 
-    Navigator.of(context).push(
+    unawaited(MetaAppEventsService.instance.logAddMoneyInitiated(
+      amount: _paymentBdt,
+      currency: 'BDT',
+      provider: provider,
+    ));
+
+    final paymentCompleted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => PaymentWebViewPage(
           url: payUrl,
@@ -122,6 +137,39 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
         ),
       ),
     );
+
+    if (!mounted || paymentId.isEmpty || paymentCompleted != true) return;
+    if (!shouldCreditBalance) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+
+    setState(() => _initializing = true);
+    final complete = await _api.completeAddMoney(
+      email: session.userEmail,
+      amount: amountText,
+      paymentId: paymentId,
+      paymentUrl: payUrl,
+      gateway: provider.startsWith('eps') ? 'eps' : 'ssl_commerz',
+      name: session.userName,
+      phone: session.userPhone,
+      sourceAmount: _inputAmount.toStringAsFixed(2),
+      sourceCurrency: _selectedRate?['currency_code']?.toString() ?? '',
+    );
+    if (!mounted) return;
+    setState(() => _initializing = false);
+
+    showAppMessage(context, complete.message);
+    final balance = double.tryParse(complete.data['user']?['balance']?.toString() ?? '');
+    if (complete.ok && balance != null) {
+      unawaited(MetaAppEventsService.instance.logAddMoneyCompleted(
+        amount: _paymentBdt,
+        currency: 'BDT',
+        provider: provider,
+      ));
+      await const SessionStore().saveBalance(balance);
+      if (mounted) Navigator.of(context).pop(true);
+    }
   }
 
   @override
@@ -162,8 +210,9 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
                 controller: _amount,
                 rate: _selectedRate!,
                 convertedAmount: _bdtAmount,
-                fee: _fee,
-                total: _totalBdt,
+                incentiveAmount: _incentiveBdt,
+                creditAmount: _creditBdt,
+                paymentAmount: _paymentBdt,
                 loading: _initializing,
                 onContinue: _continuePayment,
               ),
@@ -193,6 +242,17 @@ class _CountryRateCard extends StatelessWidget {
     final currencyCode = selectedRate['currency_code']?.toString() ?? '';
     final countryFlag = selectedRate['country_flag']?.toString() ?? '';
     final bdtRate = double.tryParse(selectedRate['bdt_rate']?.toString() ?? '') ?? 0;
+    final incentive = double.tryParse(selectedRate['incentive_amount']?.toString() ?? '') ?? 0;
+    final userRate = bdtRate + incentive;
+
+    String rateLabel(Map<String, dynamic> rate) {
+      final code = rate['currency_code']?.toString() ?? '';
+      final baseRate = double.tryParse(rate['bdt_rate']?.toString() ?? '') ?? 0;
+      final incentiveAmount = double.tryParse(rate['incentive_amount']?.toString() ?? '') ?? 0;
+      final finalRate = baseRate + incentiveAmount;
+
+      return '1 $code = BDT ${finalRate.toStringAsFixed(finalRate < 10 ? 4 : 2)}';
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -236,12 +296,43 @@ class _CountryRateCard extends StatelessWidget {
                       for (final rate in rates)
                         DropdownMenuItem(
                           value: rate,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${rate['country_name']}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                rateLabel(rate),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .78),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    selectedItemBuilder: (context) => [
+                      for (final rate in rates)
+                        Align(
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            '${rate['country_name']}',
+                            '${rate['country_name']} • ${rateLabel(rate)}',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -264,7 +355,7 @@ class _CountryRateCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              '1 $currencyCode = BDT ${bdtRate.toStringAsFixed(bdtRate < 10 ? 4 : 2)}',
+              '1 $currencyCode = BDT ${userRate.toStringAsFixed(userRate < 10 ? 4 : 2)}',
               style: const TextStyle(
                 color: AppColors.financePrimary,
                 fontSize: 16,
@@ -283,8 +374,9 @@ class _AmountCard extends StatelessWidget {
     required this.controller,
     required this.rate,
     required this.convertedAmount,
-    required this.fee,
-    required this.total,
+    required this.incentiveAmount,
+    required this.creditAmount,
+    required this.paymentAmount,
     required this.loading,
     required this.onContinue,
   });
@@ -292,8 +384,9 @@ class _AmountCard extends StatelessWidget {
   final TextEditingController controller;
   final Map<String, dynamic> rate;
   final double convertedAmount;
-  final double fee;
-  final double total;
+  final double incentiveAmount;
+  final double creditAmount;
+  final double paymentAmount;
   final bool loading;
   final VoidCallback onContinue;
 
@@ -329,22 +422,23 @@ class _AmountCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _MoneyResultRow(
-            label: AppText.t('you_get'),
-            value: 'BDT ${convertedAmount.toStringAsFixed(2)}',
+            label: AppText.t('you_pay'),
+            value: 'BDT ${paymentAmount.toStringAsFixed(2)}',
             highlighted: true,
           ),
-          if (fee > 0) ...[
-            const SizedBox(height: 8),
-            _MoneyResultRow(
-              label: AppText.t('service_fee'),
-              value: 'BDT ${fee.toStringAsFixed(2)}',
-            ),
-            const SizedBox(height: 8),
-            _MoneyResultRow(
-              label: AppText.t('total'),
-              value: 'BDT ${total.toStringAsFixed(2)}',
-            ),
-          ],
+          // if (incentiveAmount > 0) ...[
+          //   const SizedBox(height: 8),
+          //   _MoneyResultRow(
+          //     label: AppText.t('incentive'),
+          //     value: '+ BDT ${incentiveAmount.toStringAsFixed(2)}',
+          //   ),
+          // ],
+          const SizedBox(height: 8),
+          _MoneyResultRow(
+            label: AppText.t('balance_received'),
+            value: 'BDT ${creditAmount.toStringAsFixed(2)}',
+            highlighted: true,
+          ),
           const SizedBox(height: 14),
           FilledButton(
             onPressed: loading ? null : onContinue,

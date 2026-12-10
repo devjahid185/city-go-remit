@@ -7,6 +7,7 @@ use App\Models\DriveOffer;
 use App\Models\DriveOfferOrder;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\AdminEventNotificationService;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,7 +96,7 @@ class DriveOfferController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, OtpService $otpService): JsonResponse
+    public function confirm(Request $request, OtpService $otpService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $this->validatedOrderData($request);
         $otpData = $request->validate(['otp' => ['required', 'digits:6']]);
@@ -143,6 +144,13 @@ class DriveOfferController extends Controller
         });
 
         OtpVerification::query()->whereKey($verification->id)->delete();
+
+        $adminNotifier->transactionCreated(
+            'Drive Offer',
+            $order,
+            (float) $order->total_amount,
+            "{$order->email} requested {$order->operator} internet offer {$order->offer_title}. Amount BDT ".number_format((float) $order->total_amount, 2).'.',
+        );
 
         return response()->json([
             'message' => 'Internet offer request submitted successfully and is waiting for admin approval.',

@@ -39,6 +39,9 @@ class AuthApi {
     required String password,
     required String passwordConfirmation,
     required String address,
+    String countryName = '',
+    String countryCode = '',
+    String countryFlag = '',
     String referralCode = '',
   }) {
     return _post('/register', {
@@ -48,6 +51,9 @@ class AuthApi {
       'password': password,
       'password_confirmation': passwordConfirmation,
       'address': address,
+      'country_name': countryName,
+      'country_code': countryCode,
+      'country_flag': countryFlag,
       'referral_code': referralCode,
     });
   }
@@ -197,6 +203,30 @@ class AuthApi {
 
   Future<ApiResult> appSettings() {
     return _get('/settings', const {});
+  }
+
+  Future<ApiResult> completeAddMoney({
+    required String email,
+    required String amount,
+    required String paymentId,
+    required String paymentUrl,
+    required String gateway,
+    required String name,
+    required String phone,
+    required String sourceAmount,
+    required String sourceCurrency,
+  }) {
+    return _post('/add-money/complete', {
+      'email': email,
+      'amount': amount,
+      'payment_id': paymentId,
+      'payment_url': paymentUrl,
+      'gateway': gateway,
+      'name': name,
+      'phone': phone,
+      'source_amount': sourceAmount,
+      'source_currency': sourceCurrency,
+    });
   }
 
   Future<ApiResult> registerNotificationToken({

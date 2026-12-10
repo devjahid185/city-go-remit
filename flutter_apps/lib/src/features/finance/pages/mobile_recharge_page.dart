@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/services/app_runtime_settings.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
+import 'package:flutter_apps/src/services/meta_app_events_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/widgets/app_button.dart';
@@ -108,6 +111,10 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
     }
 
     if (!_otpSent) {
+      unawaited(MetaAppEventsService.instance.logRechargeRequested(
+        amount: double.tryParse(_amount.text.trim()) ?? 0,
+        operatorName: operatorName,
+      ));
       setState(() {
         _otpSent = true;
         _charge = double.tryParse(result.data['charge']?.toString() ?? '') ?? 0;
@@ -120,6 +127,10 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
 
     await _refreshSessionBalance();
     await _saveBeneficiary(email, operatorName);
+    unawaited(MetaAppEventsService.instance.logRechargeCompleted(
+      amount: double.tryParse(_amount.text.trim()) ?? 0,
+      operatorName: operatorName,
+    ));
     if (!mounted) return;
     _showSuccessSheet(result.data['recharge'] as Map<String, dynamic>? ?? {});
   }

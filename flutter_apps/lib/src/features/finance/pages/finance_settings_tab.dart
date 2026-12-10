@@ -10,6 +10,7 @@ import 'package:flutter_apps/src/features/finance/pages/personal_information_pag
 import 'package:flutter_apps/src/features/finance/pages/referral_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/security_settings_page.dart';
 import 'package:flutter_apps/src/features/finance/widgets/finance_top_bar.dart';
+import 'package:flutter_apps/src/services/meta_app_events_service.dart';
 import 'package:flutter_apps/src/services/push_notification_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 
@@ -222,6 +223,7 @@ class _FinanceSettingsTabState extends State<FinanceSettingsTab> {
     if (confirmed != true || !context.mounted) return;
 
     await PushNotificationService.instance.unregisterCurrentToken();
+    await MetaAppEventsService.instance.clearUser();
     await const SessionStore().signOut();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

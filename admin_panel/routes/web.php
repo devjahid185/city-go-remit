@@ -4,7 +4,9 @@ use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminProfileController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\Api\AddMoneyController;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +58,14 @@ Route::get('/run-admin-reset', function () {
 
     return '<pre>Admin ready: '.$email."\nPassword: ".$password.'</pre>';
 });
+
+Route::post('/api/add-money/complete', [AddMoneyController::class, 'complete'])
+    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->name('web.api.add-money.complete');
+
+Route::post('/api/complete', [AddMoneyController::class, 'complete'])
+    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->name('web.api.add-money.complete.legacy');
 
 Route::redirect('/', '/admin');
 Route::redirect('/login', '/admin/login')->name('login');

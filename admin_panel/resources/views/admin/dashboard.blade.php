@@ -44,6 +44,61 @@
             <div class="metric-value mono">{{ number_format($stats['jobs']) }}</div>
             <div class="metric-note muted"><span class="material-symbols-outlined" style="font-size:18px">remove</span>Stable metric</div>
         </article>
+        <article class="card">
+            <div class="metric-label">Today Volume</div>
+            <div class="metric-value mono">BDT {{ number_format($stats['today_volume'], 2) }}</div>
+            <div class="metric-note"><span class="material-symbols-outlined" style="font-size:18px">payments</span>{{ number_format($stats['today_transactions']) }} requests today</div>
+        </article>
+        <article class="card">
+            <div class="metric-label">Pending Transactions</div>
+            <div class="metric-value mono">{{ number_format($stats['pending_transactions']) }}</div>
+            <div class="metric-note red"><span class="material-symbols-outlined" style="font-size:18px">schedule</span>Need admin action</div>
+        </article>
+        <article class="card">
+            <div class="metric-label">Monthly Volume</div>
+            <div class="metric-value mono">BDT {{ number_format($stats['month_volume'], 2) }}</div>
+            <div class="metric-note"><span class="material-symbols-outlined" style="font-size:18px">monitoring</span>This month summary</div>
+        </article>
+        <article class="card">
+            <div class="metric-label">Wallet Balance</div>
+            <div class="metric-value mono">BDT {{ number_format($stats['wallet_balance'], 2) }}</div>
+            <div class="metric-note"><span class="material-symbols-outlined" style="font-size:18px">account_balance_wallet</span>User wallet total</div>
+        </article>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px">
+        <div class="panel-header">
+            <h2>Transaction Summary</h2>
+            <span class="muted">Today, pending, successful and total volume</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Today</th>
+                        <th>Pending</th>
+                        <th>Successful</th>
+                        <th>Failed/Rejected</th>
+                        <th>Month Volume</th>
+                        <th>Total Volume</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($summaries as $summary)
+                        <tr>
+                            <td>{{ $summary['label'] }}</td>
+                            <td class="mono">{{ number_format($summary['today_total']) }} / BDT {{ number_format($summary['today_volume'], 2) }}</td>
+                            <td class="mono">{{ number_format($summary['open']) }}</td>
+                            <td class="mono">{{ number_format($summary['successful']) }}</td>
+                            <td class="mono">{{ number_format($summary['failed']) }}</td>
+                            <td class="mono">BDT {{ number_format($summary['month_volume'], 2) }}</td>
+                            <td class="mono">BDT {{ number_format($summary['volume'], 2) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <section class="grid two">

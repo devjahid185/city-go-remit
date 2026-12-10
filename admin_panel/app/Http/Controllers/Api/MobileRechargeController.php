@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OtpVerification;
 use App\Models\MobileRecharge;
 use App\Models\User;
+use App\Services\AdminEventNotificationService;
 use App\Services\AppServiceSettings;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +64,7 @@ class MobileRechargeController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, OtpService $otpService): JsonResponse
+    public function confirm(Request $request, OtpService $otpService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $this->validatedRechargeData($request);
         $otpData = $request->validate([
@@ -101,7 +102,7 @@ class MobileRechargeController extends Controller
             ], 422);
         }
 
-        $recharge = DB::transaction(function () use ($user, $data): MobileRecharge {
+        $recharge = DB::transaction(function () use ($payload, $user, $data): MobileRecharge {
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->first();
 
             $totalAmount = (float) ($payload['total_amount'] ?? $data['amount']);
@@ -132,6 +133,13 @@ class MobileRechargeController extends Controller
         });
 
         OtpVerification::query()->whereKey($verification->id)->delete();
+
+        $adminNotifier->transactionCreated(
+            'Mobile Recharge',
+            $recharge,
+            (float) $recharge->total_amount,
+            "{$recharge->email} requested {$recharge->operator} recharge for {$recharge->mobile_number}. Amount BDT ".number_format((float) $recharge->total_amount, 2).'.',
+        );
 
         return response()->json([
             'message' => 'Mobile recharge request submitted successfully and is waiting for admin approval.',

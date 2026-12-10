@@ -8,6 +8,7 @@ use App\Models\AppSetting;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Services\AccessBlockService;
+use App\Services\AdminEventNotificationService;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,9 @@ class RegisteredUserController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'confirmed'],
             'address' => ['nullable', 'string', 'max:255'],
+            'country_name' => ['nullable', 'string', 'max:120'],
+            'country_code' => ['nullable', 'string', 'max:12'],
+            'country_flag' => ['nullable', 'string', 'max:12'],
             'client_device_id' => ['nullable', 'string', 'max:120'],
             'referral_code' => ['nullable', 'string', 'max:30'],
         ]);
@@ -40,6 +44,9 @@ class RegisteredUserController extends Controller
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'address' => $data['address'] ?? null,
+            'country_name' => $data['country_name'] ?? null,
+            'country_code' => $data['country_code'] ?? null,
+            'country_flag' => $data['country_flag'] ?? null,
             'password' => Hash::make($data['password']),
             'is_admin' => false,
             'status' => 'active',
@@ -53,7 +60,7 @@ class RegisteredUserController extends Controller
         ]);
     }
 
-    public function kycRegister(Request $request, AccessBlockService $accessBlockService): JsonResponse
+    public function kycRegister(Request $request, AccessBlockService $accessBlockService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -118,6 +125,8 @@ class RegisteredUserController extends Controller
             $message->to($user->email)->subject('Welcome to TrustRemit');
         });
 
+        $adminNotifier->userRegistered($user, $data['source'] ?? 'email');
+
         return response()->json([
             'message' => 'Congratulations! Your account has been created successfully.',
             'user' => [
@@ -137,7 +146,7 @@ class RegisteredUserController extends Controller
         ], 201);
     }
 
-    public function verifyOtp(Request $request, OtpService $otpService, AccessBlockService $accessBlockService): JsonResponse
+    public function verifyOtp(Request $request, OtpService $otpService, AccessBlockService $accessBlockService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
@@ -182,6 +191,8 @@ class RegisteredUserController extends Controller
             $message->to($user->email)->subject('Welcome to TrustRemit');
         });
 
+        $adminNotifier->userRegistered($user, 'email');
+
         return response()->json([
             'message' => 'Account verified and created successfully.',
             'user' => [
@@ -190,6 +201,9 @@ class RegisteredUserController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'address' => $user->address,
+                'country_name' => $user->country_name,
+                'country_code' => $user->country_code,
+                'country_flag' => $user->country_flag,
                 'status' => $user->status,
                 'balance' => $user->balance,
                 'referral_code' => $user->referral_code,

@@ -18,8 +18,6 @@ class WalletWithdrawalPage extends StatefulWidget {
 class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
   final _formKey = GlobalKey<FormState>();
   final _walletNumber = TextEditingController();
-  final _accountName = TextEditingController();
-  final _contactNumber = TextEditingController();
   final _amount = TextEditingController();
   final _otp = TextEditingController();
   final _api = AuthApi();
@@ -42,12 +40,7 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
     await AppRuntimeSettings.instance.load();
     final session = await const SessionStore().load();
     if (!mounted) return;
-    setState(() {
-      _session = session;
-      if (session.userPhone.trim().isNotEmpty) {
-        _contactNumber.text = session.userPhone.trim();
-      }
-    });
+    setState(() => _session = session);
     _loadBeneficiaries(session.userEmail);
   }
 
@@ -63,8 +56,6 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
   @override
   void dispose() {
     _walletNumber.dispose();
-    _accountName.dispose();
-    _contactNumber.dispose();
     _amount.dispose();
     _otp.dispose();
     super.dispose();
@@ -86,8 +77,8 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
             email: email,
             walletProvider: _provider,
             walletNumber: _onlyDigits(_walletNumber.text),
-            accountName: _accountName.text.trim(),
-            contactNumber: _contactNumber.text.trim(),
+            accountName: '',
+            contactNumber: '',
             amount: _amount.text.trim(),
             otp: _onlyDigits(_otp.text),
           )
@@ -95,8 +86,8 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
             email: email,
             walletProvider: _provider,
             walletNumber: _onlyDigits(_walletNumber.text),
-            accountName: _accountName.text.trim(),
-            contactNumber: _contactNumber.text.trim(),
+            accountName: '',
+            contactNumber: '',
             amount: _amount.text.trim(),
           );
 
@@ -130,7 +121,7 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
       type: 'wallet',
       label: '$_provider • ${_maskNumber(_walletNumber.text)}',
       provider: _provider,
-      accountName: _accountName.text.trim(),
+      accountName: '',
       accountNumber: _onlyDigits(_walletNumber.text),
       mobileNumber: _onlyDigits(_walletNumber.text),
       isFavorite: _beneficiaries.isEmpty,
@@ -142,7 +133,6 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
     setState(() {
       if (walletProviders.contains(provider)) _provider = provider;
       _walletNumber.text = item['mobile_number']?.toString() ?? item['account_number']?.toString() ?? '';
-      _accountName.text = item['account_name']?.toString() ?? '';
       _otpSent = false;
       _otp.clear();
     });
@@ -218,19 +208,6 @@ class _WalletWithdrawalPageState extends State<WalletWithdrawalPage> {
                     hint: '01XXXXXXXXX',
                     keyboardType: TextInputType.phone,
                     validator: _walletNumberValidator,
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _accountName,
-                    label: AppText.t('account_holder_name'),
-                    hint: AppText.t('account_holder_hint'),
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _contactNumber,
-                    label: AppText.t('contact_number'),
-                    hint: '01XXXXXXXXX',
-                    keyboardType: TextInputType.phone,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
@@ -336,30 +313,157 @@ class _WalletProviderSelector extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(right: provider == walletProviders.last ? 0 : 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+              child: _MfsProviderCard(
+                brand: _MfsProviderBrand.fromProvider(provider),
+                selected: value == provider,
                 onTap: () => onChanged(provider),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: BoxDecoration(
-                    color: value == provider ? AppColors.financePrimary : AppColors.financeSurfaceLow,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: value == provider ? AppColors.financePrimary : AppColors.financeLine),
-                  ),
-                  child: Text(
-                    provider,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: value == provider ? Colors.white : AppColors.ink,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
               ),
             ),
           ),
       ],
     );
+  }
+}
+
+class _MfsProviderCard extends StatelessWidget {
+  const _MfsProviderCard({
+    required this.brand,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _MfsProviderBrand brand;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        height: 96,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: selected ? brand.softColor : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? brand.color : AppColors.financeLine, width: selected ? 1.6 : 1),
+          boxShadow: [
+            BoxShadow(
+              color: selected ? brand.color.withValues(alpha: .18) : Colors.black.withValues(alpha: .04),
+              blurRadius: selected ? 16 : 8,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: _MfsProviderLogo(brand: brand, selected: selected),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Text(
+                brand.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? brand.color : AppColors.ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (selected)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: brand.color, shape: BoxShape.circle),
+                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 13),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MfsProviderLogo extends StatelessWidget {
+  const _MfsProviderLogo({required this.brand, required this.selected});
+
+  final _MfsProviderBrand brand;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: brand.logoBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: selected ? brand.color.withValues(alpha: .35) : Colors.transparent),
+      ),
+      child: Center(child: brand.logo),
+    );
+  }
+}
+
+class _MfsProviderBrand {
+  const _MfsProviderBrand({
+    required this.title,
+    required this.color,
+    required this.softColor,
+    required this.logoBackground,
+    required this.logo,
+  });
+
+  final String title;
+  final Color color;
+  final Color softColor;
+  final Color logoBackground;
+  final Widget logo;
+
+  static _MfsProviderBrand fromProvider(String provider) {
+    return switch (provider) {
+      'bKash' => const _MfsProviderBrand(
+          title: 'bKash',
+          color: Color(0xFFE2136E),
+          softColor: Color(0xFFFFECF4),
+          logoBackground: Color(0xFFE2136E),
+          logo: Icon(Icons.send_rounded, color: Colors.white, size: 26),
+        ),
+      'Nagad' => const _MfsProviderBrand(
+          title: 'Nagad',
+          color: Color(0xFFF05A24),
+          softColor: Color(0xFFFFF1E8),
+          logoBackground: Color(0xFFFFF7ED),
+          logo: Text(
+            'ন',
+            style: TextStyle(color: Color(0xFFE31B23), fontSize: 30, fontWeight: FontWeight.w900, height: .9),
+          ),
+        ),
+      'Rocket' => const _MfsProviderBrand(
+          title: 'Rocket',
+          color: Color(0xFF7B2CBF),
+          softColor: Color(0xFFF5EDFF),
+          logoBackground: Color(0xFF111111),
+          logo: Icon(Icons.rocket_launch_rounded, color: Color(0xFF9D4EDD), size: 28),
+        ),
+      _ => const _MfsProviderBrand(
+          title: 'MFS',
+          color: AppColors.financePrimary,
+          softColor: AppColors.financeSurfaceLow,
+          logoBackground: AppColors.financeSurfaceLow,
+          logo: Icon(Icons.account_balance_wallet_rounded, color: AppColors.financePrimary, size: 26),
+        ),
+    };
   }
 }
 

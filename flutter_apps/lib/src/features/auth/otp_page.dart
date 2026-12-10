@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/login_page.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
+import 'package:flutter_apps/src/services/meta_app_events_service.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/utils/validators.dart';
 import 'package:flutter_apps/src/shared/widgets/app_button.dart';
@@ -65,6 +68,9 @@ class _OtpPageState extends State<OtpPage> {
     setState(() => _loading = false);
 
     if (result.ok) {
+      if (!_isReset) {
+        unawaited(MetaAppEventsService.instance.logRegistrationCompleted(method: 'email'));
+      }
       showAppMessage(
         context,
         _isReset

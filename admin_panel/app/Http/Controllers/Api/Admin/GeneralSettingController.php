@@ -8,6 +8,7 @@ use App\Services\AppServiceSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class GeneralSettingController extends Controller
@@ -24,7 +25,9 @@ class GeneralSettingController extends Controller
     {
         $data = $request->validate([
             'youtube_url' => ['nullable', 'url', 'max:500'],
-            'telegram_url' => ['nullable', 'url', 'max:500'],
+            'telegram_url' => ['nullable', 'string', 'max:500'],
+            'signup_video' => ['nullable', 'file', 'mimes:mp4,mov,m4v,webm', 'max:51200'],
+            'remove_signup_video' => ['nullable', 'boolean'],
             'home_popup_enabled' => ['nullable', 'boolean'],
             'home_popup_title' => ['nullable', 'string', 'max:120'],
             'home_popup_body' => ['nullable', 'string', 'max:500'],
@@ -32,6 +35,13 @@ class GeneralSettingController extends Controller
             'home_popup_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_home_popup_image' => ['nullable', 'boolean'],
             'maintenance_mode' => ['nullable', 'boolean'],
+            'payment_ssl_enabled' => ['nullable', 'boolean'],
+            'payment_eps_enabled' => ['nullable', 'boolean'],
+            'payment_default_gateway' => ['nullable', Rule::in(['ssl', 'eps'])],
+            'payment_eps_init_url' => ['nullable', 'url', 'max:500'],
+            'payment_eps_success_url' => ['nullable', 'url', 'max:500'],
+            'payment_eps_fail_url' => ['nullable', 'url', 'max:500'],
+            'payment_eps_cancel_url' => ['nullable', 'url', 'max:500'],
             'add_money_enabled' => ['nullable', 'boolean'],
             'add_money_min_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'add_money_max_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
@@ -60,6 +70,13 @@ class GeneralSettingController extends Controller
         AppSetting::put('home_popup_body', $data['home_popup_body'] ?? '');
         AppSetting::put('home_popup_button_text', $data['home_popup_button_text'] ?? 'Continue');
         AppSetting::put('maintenance_mode', ! empty($data['maintenance_mode']) ? '1' : '0');
+        AppSetting::put('payment_ssl_enabled', ! empty($data['payment_ssl_enabled']) ? '1' : '0');
+        AppSetting::put('payment_eps_enabled', ! empty($data['payment_eps_enabled']) ? '1' : '0');
+        AppSetting::put('payment_default_gateway', $data['payment_default_gateway'] ?? 'ssl');
+        AppSetting::put('payment_eps_init_url', $data['payment_eps_init_url'] ?? 'https://storegadget.online/epsnext/init');
+        AppSetting::put('payment_eps_success_url', $data['payment_eps_success_url'] ?? 'https://storegadget.online/epsnext/success');
+        AppSetting::put('payment_eps_fail_url', $data['payment_eps_fail_url'] ?? 'https://storegadget.online/epsnext/fail');
+        AppSetting::put('payment_eps_cancel_url', $data['payment_eps_cancel_url'] ?? 'https://storegadget.online/epsnext/cancel');
 
         if (! empty($data['remove_home_popup_image'])) {
             $this->deleteCurrentPopupImage();
@@ -72,6 +89,19 @@ class GeneralSettingController extends Controller
             $path = $request->file('home_popup_image')->store('home-popups', 'public');
             AppSetting::put('home_popup_image_path', $path);
             AppSetting::put('home_popup_image_updated_at', (string) time());
+        }
+
+        if (! empty($data['remove_signup_video'])) {
+            $this->deleteCurrentSignupVideo();
+            AppSetting::put('signup_video_path', '');
+            AppSetting::put('signup_video_updated_at', (string) time());
+        }
+
+        if ($request->hasFile('signup_video')) {
+            $this->deleteCurrentSignupVideo();
+            $path = $request->file('signup_video')->store('signup-videos', 'public');
+            AppSetting::put('signup_video_path', $path);
+            AppSetting::put('signup_video_updated_at', (string) time());
         }
 
         foreach ([AppServiceSettings::ADD_MONEY, AppServiceSettings::MOBILE_RECHARGE, AppServiceSettings::BILL_PAYMENT, AppServiceSettings::BANK_TRANSFER, AppServiceSettings::WALLET_WITHDRAWAL] as $service) {
@@ -116,6 +146,9 @@ class GeneralSettingController extends Controller
         return [
             'youtube_url' => AppSetting::value('youtube_url', ''),
             'telegram_url' => AppSetting::value('telegram_url', ''),
+            'signup_video_url' => AppSetting::value('signup_video_path')
+                ? route('api.settings.signup-video', ['v' => AppSetting::value('signup_video_updated_at', time())])
+                : '',
             'home_popup_enabled' => AppSetting::bool('home_popup_enabled', true),
             'home_popup_title' => AppSetting::value('home_popup_title', 'Welcome to TrustRemit'),
             'home_popup_body' => AppSetting::value('home_popup_body', 'Manage payments, transfers and account services securely from one place.'),
@@ -124,6 +157,13 @@ class GeneralSettingController extends Controller
                 ? route('api.settings.home-popup-image', ['v' => AppSetting::value('home_popup_image_updated_at', time())])
                 : '',
             'maintenance_mode' => AppSetting::bool('maintenance_mode'),
+            'payment_ssl_enabled' => AppSetting::bool('payment_ssl_enabled', true),
+            'payment_eps_enabled' => AppSetting::bool('payment_eps_enabled'),
+            'payment_default_gateway' => AppSetting::value('payment_default_gateway', 'ssl'),
+            'payment_eps_init_url' => AppSetting::value('payment_eps_init_url', 'https://storegadget.online/epsnext/init'),
+            'payment_eps_success_url' => AppSetting::value('payment_eps_success_url', 'https://storegadget.online/epsnext/success'),
+            'payment_eps_fail_url' => AppSetting::value('payment_eps_fail_url', 'https://storegadget.online/epsnext/fail'),
+            'payment_eps_cancel_url' => AppSetting::value('payment_eps_cancel_url', 'https://storegadget.online/epsnext/cancel'),
             'add_money_enabled' => AppSetting::bool('add_money_enabled', true),
             'add_money_min_amount' => AppSetting::float('add_money_min_amount', 10),
             'add_money_max_amount' => AppSetting::float('add_money_max_amount', 500000),
@@ -149,6 +189,15 @@ class GeneralSettingController extends Controller
     private function deleteCurrentPopupImage(): void
     {
         $path = AppSetting::value('home_popup_image_path');
+
+        if ($path) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    private function deleteCurrentSignupVideo(): void
+    {
+        $path = AppSetting::value('signup_video_path');
 
         if ($path) {
             Storage::disk('public')->delete($path);

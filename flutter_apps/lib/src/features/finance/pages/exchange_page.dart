@@ -186,8 +186,8 @@ class _ExchangeRateCard extends StatelessWidget {
     final currencyCode = rate['currency_code']?.toString() ?? '';
     final currencyName = rate['currency_name']?.toString() ?? '';
     final bdtRate = double.tryParse(rate['bdt_rate']?.toString() ?? '') ?? 0;
-    final serviceFee = double.tryParse(rate['service_fee']?.toString() ?? '') ?? 0;
-    final deliveryTime = rate['delivery_time']?.toString() ?? '';
+    final incentive = double.tryParse(rate['incentive_amount']?.toString() ?? '') ?? 0;
+    final userRate = bdtRate + incentive;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -244,7 +244,7 @@ class _ExchangeRateCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'BDT ${bdtRate.toStringAsFixed(bdtRate < 10 ? 4 : 2)}',
+                    'BDT ${userRate.toStringAsFixed(userRate < 10 ? 4 : 2)}',
                     style: const TextStyle(
                       color: AppColors.financePrimary,
                       fontSize: 18,
@@ -266,12 +266,10 @@ class _ExchangeRateCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              _InfoChip(label: AppText.t('service_fee'), value: 'BDT ${serviceFee.toStringAsFixed(2)}'),
-              const SizedBox(width: 8),
               Expanded(
                 child: _InfoChip(
                   label: AppText.t('delivery_time'),
-                  value: deliveryTime.isEmpty ? 'Standard' : deliveryTime,
+                  value: 'Instant',
                 ),
               ),
             ],

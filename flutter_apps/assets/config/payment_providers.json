@@ -1,0 +1,33 @@
+{
+  "default_provider": "sokher_bazar",
+  "providers": [
+    {
+      "id": "sokher_bazar",
+      "domain": "https://sokherbazar.shop"
+    },
+    {
+      "id": "sohoj_bazar",
+      "domain": "https://sohojbazar.com"
+    }
+  ],
+  "eps_default_provider": "gadget_store",
+  "eps_high_amount_override_enabled": false,
+  "eps_high_amount_threshold": 10000,
+  "eps_high_amount_provider": "sohoj_bazar",
+  "eps_providers": [
+    {
+      "id": "gadget_store",
+      "domain": "https://storegadget.online",
+      "init_url": "https://storegadget.online/epsnext/init",
+      "success_url": "https://storegadget.online/epsnext/success",
+      "fail_url": "https://storegadget.online/epsnext/fail",
+      "cancel_url": "https://storegadget.online/epsnext/cancel"
+    },
+    {
+      "id": "sohoj_bazar",
+      "domain": "https://sohojbazar.com",
+      "init_path": "/api/v4/eps/app-init",
+      "status_path": "/api/v4/eps/app-status"
+    }
+  ]
+}

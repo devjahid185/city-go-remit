@@ -6,6 +6,14 @@ import 'package:http/http.dart' as http;
 class LocationService {
   const LocationService();
 
+  static const _endpoints = [
+    'https://ipapi.co/json/',
+    'https://ipwho.is/',
+    'https://ipinfo.io/json',
+    'https://geolocation-db.com/json/',
+    'https://api.country.is/',
+  ];
+
   static const _dialCodes = {
     'BD': '+880',
     'IN': '+91',
@@ -20,25 +28,77 @@ class LocationService {
     'AU': '+61',
   };
 
+  static const _countryNames = {
+    'BD': 'Bangladesh',
+    'IN': 'India',
+    'PK': 'Pakistan',
+    'US': 'United States',
+    'GB': 'United Kingdom',
+    'AE': 'United Arab Emirates',
+    'SA': 'Saudi Arabia',
+    'MY': 'Malaysia',
+    'SG': 'Singapore',
+    'CA': 'Canada',
+    'AU': 'Australia',
+  };
+
   Future<GeoLocation> detect() async {
+    for (final endpoint in _endpoints) {
+      final location = await _detectFrom(endpoint);
+      if (location != null) return location;
+    }
+
+    return GeoLocation.fallback();
+  }
+
+  Future<GeoLocation?> _detectFrom(String endpoint) async {
     try {
       final response = await http
-          .get(Uri.parse('https://ipapi.co/json/'))
-          .timeout(const Duration(seconds: 8));
+          .get(Uri.parse(endpoint), headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final countryCode =
-          data['country_code']?.toString().toUpperCase() ?? 'BD';
+      if (data['success'] == false || data['status'] == 'fail') return null;
+
+      final countryCode = _value(data, [
+        'country_code',
+        'countryCode',
+        'country',
+      ]).toUpperCase();
+      if (countryCode.length != 2) return null;
+
+      final countryName = _value(data, [
+        'country_name',
+        'countryName',
+        'country_name_en',
+        'country',
+      ]);
+      final city = _value(data, ['city']);
+      final ip = _value(data, ['ip', 'query', 'IPv4']);
+
       return GeoLocation(
-        countryName: data['country_name']?.toString() ?? 'Bangladesh',
+        countryName: countryName.length == 2
+            ? (_countryNames[countryCode] ?? countryCode)
+            : (countryName.isEmpty ? (_countryNames[countryCode] ?? countryCode) : countryName),
         countryCode: countryCode,
         dialCode: _dialCodes[countryCode] ?? '+880',
         flag: _flagFromCountryCode(countryCode),
-        city: data['city']?.toString(),
-        ip: data['ip']?.toString(),
+        city: city.isEmpty ? null : city,
+        ip: ip.isEmpty ? null : ip,
       );
     } catch (_) {
-      return GeoLocation.fallback();
+      return null;
     }
+  }
+
+  String _value(Map<String, dynamic> data, List<String> keys) {
+    for (final key in keys) {
+      final value = data[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) return value;
+    }
+
+    return '';
   }
 
   String _flagFromCountryCode(String countryCode) {

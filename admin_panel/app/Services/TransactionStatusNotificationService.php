@@ -7,7 +7,10 @@ use Illuminate\Support\Facades\Log;
 
 class TransactionStatusNotificationService
 {
-    public function __construct(private readonly FirebaseMessagingService $messaging)
+    public function __construct(
+        private readonly FirebaseMessagingService $messaging,
+        private readonly AdminEventNotificationService $adminNotifier,
+    )
     {
     }
 
@@ -16,6 +19,7 @@ class TransactionStatusNotificationService
         $this->send(
             $recharge,
             $previousStatus,
+            'Mobile Recharge',
             'Mobile Recharge Update',
             "Your {$recharge->operator} recharge",
             (float) $recharge->amount,
@@ -28,6 +32,7 @@ class TransactionStatusNotificationService
         $this->send(
             $billPayment,
             $previousStatus,
+            'Bill Payment',
             'Bill Payment Update',
             "Your {$billPayment->provider} bill payment",
             (float) $billPayment->total_amount,
@@ -40,6 +45,7 @@ class TransactionStatusNotificationService
         $this->send(
             $bankTransfer,
             $previousStatus,
+            'Bank Transfer',
             'Bank Transfer Update',
             "Your {$bankTransfer->bank_name} transfer",
             (float) $bankTransfer->total_amount,
@@ -52,6 +58,7 @@ class TransactionStatusNotificationService
         $this->send(
             $withdrawal,
             $previousStatus,
+            'Wallet Withdrawal',
             'Wallet Withdrawal Update',
             "Your {$withdrawal->wallet_provider} wallet withdrawal",
             (float) $withdrawal->total_amount,
@@ -64,6 +71,7 @@ class TransactionStatusNotificationService
         $this->send(
             $order,
             $previousStatus,
+            'Drive Offer',
             'Internet Offer Update',
             "Your {$order->operator} internet offer",
             (float) $order->total_amount,
@@ -71,7 +79,7 @@ class TransactionStatusNotificationService
         );
     }
 
-    private function send(object $transaction, string $previousStatus, string $title, string $subject, float $amount, string $transactionId): void
+    private function send(object $transaction, string $previousStatus, string $module, string $title, string $subject, float $amount, string $transactionId): void
     {
         if ($previousStatus === $transaction->status) {
             return;
@@ -105,6 +113,14 @@ class TransactionStatusNotificationService
             $result['success'] = (int) ($result['success'] ?? 0) + (int) ($emailResult['success'] ?? 0);
             $result['failed'] = (int) ($result['failed'] ?? 0) + (int) ($emailResult['failed'] ?? 0);
         }
+
+        $this->adminNotifier->statusChanged(
+            $module,
+            $transaction,
+            $previousStatus,
+            $transaction->status,
+            $amount,
+        );
 
         Log::info('Transaction status notification dispatched.', [
             'transaction_id' => $transactionId,

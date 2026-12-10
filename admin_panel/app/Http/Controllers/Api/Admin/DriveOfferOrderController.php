@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\DriveOfferOrder;
 use App\Services\TransactionStatusNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class DriveOfferOrderController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -64,6 +67,12 @@ class DriveOfferOrderController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (in_array($driveOfferOrder->status, ['rejected', 'failed'], true)) {
+            return response()->json([
+                'message' => 'Failed or rejected transactions cannot be changed.',
+            ], 409);
+        }
+
         $previousStatus = $driveOfferOrder->status;
         $data['service_charge'] = $data['service_charge'] ?? $driveOfferOrder->service_charge;
         $data['total_amount'] = (float) $data['price'] + (float) $data['service_charge'];
@@ -92,6 +101,20 @@ class DriveOfferOrderController extends Controller
             'message' => 'Drive offer order updated successfully.',
             'order' => $fresh,
         ]);
+    }
+
+    public function destroy(DriveOfferOrder $driveOfferOrder): JsonResponse
+    {
+        $driveOfferOrder->delete();
+
+        return response()->json([
+            'message' => 'Drive offer order deleted successfully.',
+        ]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, DriveOfferOrder::class, 'drive offer orders');
     }
 
     private function statuses(): array

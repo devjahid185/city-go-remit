@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\WalletWithdrawal;
 use App\Services\TransactionStatusNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class WalletWithdrawalController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -65,6 +68,12 @@ class WalletWithdrawalController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (in_array($walletWithdrawal->status, ['rejected', 'failed'], true)) {
+            return response()->json([
+                'message' => 'Failed or rejected transactions cannot be changed.',
+            ], 409);
+        }
+
         $previousStatus = $walletWithdrawal->status;
         $data['charge'] = $data['charge'] ?? $walletWithdrawal->charge;
         $data['total_amount'] = (float) $data['amount'] + (float) $data['charge'];
@@ -93,6 +102,20 @@ class WalletWithdrawalController extends Controller
             'message' => 'Wallet withdrawal updated successfully.',
             'wallet_withdrawal' => $fresh,
         ]);
+    }
+
+    public function destroy(WalletWithdrawal $walletWithdrawal): JsonResponse
+    {
+        $walletWithdrawal->delete();
+
+        return response()->json([
+            'message' => 'Wallet withdrawal deleted successfully.',
+        ]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, WalletWithdrawal::class, 'wallet withdrawals');
     }
 
     private function statuses(): array

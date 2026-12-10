@@ -37,6 +37,7 @@ const navItems = [
   { key: 'notifications', label: 'Push Notifications', icon: Bell },
   { key: 'referrals', label: 'Referral System', icon: Gift },
   { key: 'users', label: 'User Management', icon: UsersRound },
+  { key: 'deposits', label: 'Deposit Transactions', icon: Plus },
   { key: 'recharges', label: 'Recharge Transactions', icon: Smartphone },
   { key: 'bills', label: 'Bill Payments', icon: ReceiptText },
   { key: 'bank-transfers', label: 'Bank Transfers', icon: Landmark },
@@ -543,6 +544,7 @@ function AdminShell({ admin, onAdminChange, onLogout }) {
           {activePage === 'notifications' ? <NotificationsPage /> : null}
           {activePage === 'referrals' ? <ReferralAdminPage /> : null}
           {activePage === 'users' ? <UsersPage /> : null}
+          {activePage === 'deposits' ? <DepositsPage /> : null}
           {activePage === 'recharges' ? <RechargesPage /> : null}
           {activePage === 'bills' ? <BillPaymentsPage /> : null}
           {activePage === 'bank-transfers' ? <BankTransfersPage /> : null}
@@ -728,7 +730,17 @@ function Dashboard({ onNavigate }) {
     ['Wallet Balance', formatMoney(data.stats.wallet_balance), 'User wallet total', CheckCircle2, 'users'],
   ];
 
+  const todayCards = [
+    ['Today Deposit', data.today_summary?.deposit, Plus, 'deposits'],
+    ['Today Withdraw', data.today_summary?.withdraw, Wallet, 'wallet-withdrawals'],
+    ['Today Recharge', data.today_summary?.recharge, Smartphone, 'recharges'],
+    ['Today Bills', data.today_summary?.bill_payment, ReceiptText, 'bills'],
+    ['Today Bank', data.today_summary?.bank_transfer, Landmark, 'bank-transfers'],
+    ['Today Offers', data.today_summary?.drive_offer, Wifi, 'drive-orders'],
+  ];
+
   const moduleCards = [
+    ['Add Money', data.transaction_modules?.deposit, Plus, 'deposits'],
     ['Mobile Recharge', data.transaction_modules?.mobile_recharge, Smartphone, 'recharges'],
     ['Bill Payment', data.transaction_modules?.bill_payment, ReceiptText, 'bills'],
     ['Bank Transfer', data.transaction_modules?.bank_transfer, Landmark, 'bank-transfers'],
@@ -737,6 +749,7 @@ function Dashboard({ onNavigate }) {
   ];
 
   const queueCards = [
+    ['Deposits', data.pending_queues?.deposits || 0, 'deposits', Plus],
     ['Recharge', data.pending_queues?.recharges || 0, 'recharges', Smartphone],
     ['Bills', data.pending_queues?.bill_payments || 0, 'bills', ReceiptText],
     ['Bank', data.pending_queues?.bank_transfers || 0, 'bank-transfers', Landmark],
@@ -762,9 +775,33 @@ function Dashboard({ onNavigate }) {
         </div>
       </div>
 
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-[14px] border border-red-100 bg-red-50 p-5">
+          <p className="text-xs uppercase tracking-[0.2em] text-red-600">Today</p>
+          <p className="mt-2 text-3xl font-medium text-slate-950">{formatMoney(data.stats.today_volume || 0)}</p>
+          <p className="mt-1 text-sm text-slate-600">{data.stats.today_transactions || 0} requests submitted today</p>
+        </div>
+        <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">This Month</p>
+          <p className="mt-2 text-3xl font-medium text-slate-950">{formatMoney(data.stats.month_volume || 0)}</p>
+          <p className="mt-1 text-sm text-slate-500">{data.stats.month_transactions || 0} total monthly requests</p>
+        </div>
+        <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Success Ratio</p>
+          <p className="mt-2 text-3xl font-medium text-slate-950">{successRate(data.stats.successful_transactions, data.stats.transactions)}%</p>
+          <p className="mt-1 text-sm text-slate-500">{data.stats.successful_transactions || 0} successful from {data.stats.transactions || 0} requests</p>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {primaryStats.map(([label, value, hint, Icon, page]) => (
           <DashboardMetric key={label} label={label} value={value} hint={hint} icon={Icon} onClick={() => onNavigate(page)} />
+        ))}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        {todayCards.map(([label, summary, Icon, page]) => (
+          <TodaySummaryCard key={label} label={label} summary={summary || {}} icon={Icon} onClick={() => onNavigate(page)} />
         ))}
       </div>
 
@@ -782,10 +819,19 @@ function Dashboard({ onNavigate }) {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-6">
         {moduleCards.map(([label, module, Icon, page]) => (
           <ModuleCard key={label} label={label} module={module || {}} icon={Icon} onClick={() => onNavigate(page)} />
         ))}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
+        <Panel title="Full Transaction Summary">
+          <ModuleSummaryTable modules={data.transaction_modules || {}} onNavigate={onNavigate} />
+        </Panel>
+        <Panel title="Status Breakdown">
+          <StatusBars breakdown={data.status_breakdown || {}} />
+        </Panel>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[.9fr_1.1fr]">
@@ -802,9 +848,6 @@ function Dashboard({ onNavigate }) {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Status Breakdown">
-          <StatusBars breakdown={data.status_breakdown || {}} />
-        </Panel>
         <Panel title="Newest Users">
           <DataList rows={data.recent_users || []} columns={['name', 'email', 'status']} />
         </Panel>
@@ -824,6 +867,21 @@ function DashboardMetric({ label, value, hint, icon: Icon, onClick }) {
       </div>
       <p className="mt-4 text-3xl font-medium text-slate-950">{value}</p>
       <p className="mt-2 text-sm text-slate-500">{hint}</p>
+    </button>
+  );
+}
+
+function TodaySummaryCard({ label, summary, icon: Icon, onClick }) {
+  return (
+    <button onClick={onClick} className="rounded-[14px] border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-red-200 hover:bg-red-50">
+      <div className="flex items-center justify-between">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <Icon size={18} />
+        </span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{summary.count || 0}</span>
+      </div>
+      <p className="mt-3 text-sm font-medium text-slate-900">{label}</p>
+      <p className="mt-1 text-lg font-medium text-slate-950">{formatMoney(summary.volume || 0)}</p>
     </button>
   );
 }
@@ -1005,6 +1063,51 @@ function ModuleCard({ label, module, icon: Icon, onClick }) {
   );
 }
 
+function ModuleSummaryTable({ modules, onNavigate }) {
+  const rows = [
+    ['deposit', 'Add Money', 'deposits'],
+    ['mobile_recharge', 'Mobile Recharge', 'recharges'],
+    ['bill_payment', 'Bill Payment', 'bills'],
+    ['bank_transfer', 'Bank Transfer', 'bank-transfers'],
+    ['wallet_withdrawal', 'Wallet Withdrawal', 'wallet-withdrawals'],
+    ['drive_offer', 'Drive Offer', 'drive-orders'],
+  ].map(([key, label, page]) => ({ key, label, page, ...(modules[key] || {}) }));
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[720px] text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-xs uppercase tracking-[0.16em] text-slate-400">
+            <th className="pb-3 font-medium">Service</th>
+            <th className="pb-3 font-medium">Today</th>
+            <th className="pb-3 font-medium">Pending</th>
+            <th className="pb-3 font-medium">Successful</th>
+            <th className="pb-3 font-medium">Failed</th>
+            <th className="pb-3 font-medium">Month Volume</th>
+            <th className="pb-3 font-medium">Total Volume</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((row) => (
+            <tr key={row.key} className="hover:bg-slate-50">
+              <td className="py-4">
+                <button onClick={() => onNavigate(row.page)} className="font-medium text-slate-950 hover:text-red-600">{row.label}</button>
+                <p className="mt-1 text-xs text-slate-500">{row.total || 0} total requests</p>
+              </td>
+              <td className="py-4 text-slate-700">{row.today_total || 0} / {formatMoney(row.today_volume || 0)}</td>
+              <td className="py-4 text-amber-600">{row.open || 0}</td>
+              <td className="py-4 text-emerald-600">{row.successful || 0}</td>
+              <td className="py-4 text-red-600">{row.failed || 0}</td>
+              <td className="py-4 font-medium text-slate-900">{formatMoney(row.month_volume || 0)}</td>
+              <td className="py-4 font-medium text-slate-900">{formatMoney(row.volume || 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function QueueRow({ label, value, icon: Icon, onClick }) {
   const urgent = Number(value || 0) > 0;
 
@@ -1070,6 +1173,165 @@ function StatusBars({ breakdown }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function DepositsPage() {
+  const [data, setData] = useState(null);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  const query = useMemo(() => ({ search, status }), [search, status]);
+  const depositRows = data?.deposits?.data || [];
+  const depositIds = depositRows.map((deposit) => deposit.id);
+  const allDepositsSelected = depositIds.length > 0 && depositIds.every((id) => selectedIds.includes(id));
+
+  async function loadDeposits() {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/admin/deposits', { params: query });
+      setData(response.data);
+      setSelectedIds([]);
+    } catch (apiError) {
+      setError(apiError.response?.data?.message || 'Could not load deposit transactions.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDeposits();
+  }, [query]);
+
+  async function deleteDeposit(deposit) {
+    if (!window.confirm(`Delete deposit ${deposit.transaction_id}? This action cannot be undone.`)) return;
+    await api.delete(`/admin/deposits/${deposit.id}`);
+    await loadDeposits();
+  }
+
+  async function deleteSelectedDeposits() {
+    if (!selectedIds.length) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected deposits? This action cannot be undone.`)) return;
+    await api.delete('/admin/deposits/bulk-delete', { data: { ids: selectedIds } });
+    await loadDeposits();
+  }
+
+  function toggleDeposit(id) {
+    setSelectedIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+  }
+
+  function toggleAllDeposits() {
+    setSelectedIds(allDepositsSelected ? [] : depositIds);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-lg font-medium text-slate-950">Deposit Transaction Management</h2>
+            <p className="mt-1 text-sm text-slate-500">Track add-money payments, wallet credits, gateway references and pending payment sessions.</p>
+          </div>
+          <button onClick={loadDeposits} className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 hover:bg-red-100">
+            Refresh Deposits
+          </button>
+        </div>
+      </div>
+
+      {error ? <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        {data ? Object.entries(data.stats).map(([key, value]) => (
+          <div key={key} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{key.replaceAll('_', ' ')}</p>
+            <p className="mt-2 text-2xl font-medium">{key.includes('volume') ? formatMoney(value) : value}</p>
+          </div>
+        )) : null}
+      </div>
+
+      <Panel title="Deposits">
+        <div className="mb-4 grid gap-3 md:grid-cols-[1fr_190px]">
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4">
+            <Search size={18} className="text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference, payment ID, email or phone" className="h-12 w-full bg-transparent text-sm outline-none" />
+          </div>
+          <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+            <option value="">All Status</option>
+            {(data?.statuses || []).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
+          </select>
+        </div>
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">
+            Showing {data?.deposits?.from || 0}-{data?.deposits?.to || 0} of {data?.deposits?.total || 0} deposits
+            {selectedIds.length ? <span className="ml-2 font-medium text-red-600">{selectedIds.length} selected</span> : null}
+          </p>
+          <button type="button" disabled={!selectedIds.length} onClick={deleteSelectedDeposits} className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <Trash2 size={16} /> Delete Selected
+          </button>
+        </div>
+
+        {loading ? <LoadingBlock label="Loading deposits..." /> : !data?.deposits ? (
+          <ErrorBlock message="Deposit transactions are not available." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1080px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <th className="py-3 pr-3 font-medium">
+                    <input type="checkbox" checked={allDepositsSelected} onChange={toggleAllDeposits} className="h-4 w-4 rounded border-slate-300 text-red-600" />
+                  </th>
+                  <th className="py-3 font-medium">User</th>
+                  <th className="py-3 font-medium">Reference</th>
+                  <th className="py-3 font-medium">Gateway Payment</th>
+                  <th className="py-3 font-medium">Payment</th>
+                  <th className="py-3 font-medium">Incentive</th>
+                  <th className="py-3 font-medium">Balance Added</th>
+                  <th className="py-3 font-medium">Status</th>
+                  <th className="py-3 font-medium">Credited</th>
+                  <th className="py-3 font-medium">Created</th>
+                  <th className="py-3 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {depositRows.map((deposit) => (
+                  <tr key={deposit.id}>
+                    <td className="py-4 pr-3">
+                      <input type="checkbox" checked={selectedIds.includes(deposit.id)} onChange={() => toggleDeposit(deposit.id)} className="h-4 w-4 rounded border-slate-300 text-red-600" />
+                    </td>
+                    <td className="py-4">
+                      <p className="font-medium text-slate-950">{deposit.name || deposit.user?.name || 'User'}</p>
+                      <p className="text-xs text-slate-500">{deposit.email}</p>
+                      {deposit.phone ? <p className="text-xs text-slate-500">{deposit.phone}</p> : null}
+                    </td>
+                    <td className="py-4">
+                      <p className="font-medium text-slate-900">{deposit.transaction_id}</p>
+                      <p className="text-xs text-slate-500">{deposit.gateway}</p>
+                    </td>
+                    <td className="py-4">
+                      <p className="max-w-[260px] truncate text-slate-700">{deposit.external_payment_id}</p>
+                      <p className="max-w-[260px] truncate text-xs text-slate-500">{deposit.external_transaction_id || 'Not available yet'}</p>
+                    </td>
+                    <td className="py-4 font-medium text-slate-950">{formatMoney(deposit.payment_amount ?? deposit.amount)}</td>
+                    <td className="py-4 text-emerald-600">{formatMoney(deposit.incentive_amount || 0)}</td>
+                    <td className="py-4 font-medium text-slate-950">{formatMoney(deposit.amount)}</td>
+                    <td className="py-4"><StatusBadge status={deposit.status} /></td>
+                    <td className="py-4 text-slate-500">{deposit.credited_at ? formatDate(deposit.credited_at) : 'Not credited'}</td>
+                    <td className="py-4 text-slate-500">{formatDate(deposit.created_at)}</td>
+                    <td className="py-4 text-right">
+                      <button onClick={() => deleteDeposit(deposit)} className="rounded-xl border border-red-200 p-2 text-red-600 hover:bg-red-50"><Trash2 size={16} /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -1240,9 +1502,9 @@ function RechargesPage() {
                       <td className="py-4"><StatusBadge status={recharge.status} /></td>
                       <td className="py-4">
                         <div className="flex justify-end gap-2">
-                          <button disabled={saving} onClick={() => quickStatus(recharge, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Success</button>
-                          <button disabled={saving} onClick={() => quickStatus(recharge, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50">Fail</button>
-                          <button onClick={() => openEdit(recharge)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit3 size={16} /></button>
+                          <button disabled={saving || isFinalTransaction(recharge)} onClick={() => quickStatus(recharge, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45">Success</button>
+                          <button disabled={saving || isFinalTransaction(recharge)} onClick={() => quickStatus(recharge, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45">Fail</button>
+                          <button disabled={isFinalTransaction(recharge)} onClick={() => openEdit(recharge)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"><Edit3 size={16} /></button>
                         </div>
                       </td>
                     </tr>
@@ -1270,6 +1532,8 @@ function RechargesPage() {
 }
 
 function EditRechargeModal({ data, editing, form, saving, setForm, onClose, onSubmit }) {
+  const locked = isFinalTransaction(editing);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
       <form onSubmit={onSubmit} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -1297,7 +1561,7 @@ function EditRechargeModal({ data, editing, form, saving, setForm, onClose, onSu
           <Field label="Charge" type="number" value={form.charge} onChange={(charge) => setForm({ ...form, charge })} />
           <label className="block">
             <span className="mb-2 block text-sm font-medium text-slate-700">Status</span>
-            <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+            <select disabled={locked} value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60">
               {(data?.statuses || []).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
             </select>
           </label>
@@ -1316,8 +1580,8 @@ function EditRechargeModal({ data, editing, form, saving, setForm, onClose, onSu
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600 hover:bg-slate-50">
             Cancel
           </button>
-          <button disabled={saving} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">
-            {saving ? 'Saving...' : 'Save Transaction'}
+          <button disabled={saving || locked} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+            {locked ? 'Final Status Locked' : saving ? 'Saving...' : 'Save Transaction'}
           </button>
         </div>
       </form>
@@ -1487,9 +1751,9 @@ function BillPaymentsPage() {
                     <td className="py-4"><StatusBadge status={item.status} /></td>
                     <td className="py-4">
                       <div className="flex justify-end gap-2">
-                        <button disabled={saving} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Approve</button>
-                        <button disabled={saving} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50">Fail</button>
-                        <button onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit3 size={16} /></button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45">Approve</button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45">Fail</button>
+                        <button disabled={isFinalTransaction(item)} onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"><Edit3 size={16} /></button>
                       </div>
                     </td>
                   </tr>
@@ -1503,6 +1767,7 @@ function BillPaymentsPage() {
       {editing && form ? (
         <BillEditModal
           data={data}
+          editing={editing}
           form={form}
           saving={saving}
           setForm={setForm}
@@ -1514,7 +1779,9 @@ function BillPaymentsPage() {
   );
 }
 
-function BillEditModal({ data, form, saving, setForm, onClose, onSubmit }) {
+function BillEditModal({ data, editing, form, saving, setForm, onClose, onSubmit }) {
+  const locked = isFinalTransaction(editing);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
       <form onSubmit={onSubmit} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -1536,7 +1803,7 @@ function BillEditModal({ data, form, saving, setForm, onClose, onSubmit }) {
           <Field label="Billing Period" value={form.billing_period} onChange={(billing_period) => setForm({ ...form, billing_period })} />
           <Field label="Amount" type="number" value={form.amount} onChange={(amount) => setForm({ ...form, amount })} required />
           <Field label="Charge" type="number" value={form.charge} onChange={(charge) => setForm({ ...form, charge })} />
-          <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+          <select disabled={locked} value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60">
             {(data?.statuses || []).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
           </select>
         </div>
@@ -1546,7 +1813,7 @@ function BillEditModal({ data, form, saving, setForm, onClose, onSubmit }) {
         </label>
         <div className="mt-5 flex justify-end gap-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button disabled={saving} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">{saving ? 'Saving...' : 'Save Bill'}</button>
+          <button disabled={saving || locked} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">{locked ? 'Final Status Locked' : saving ? 'Saving...' : 'Save Bill'}</button>
         </div>
       </form>
     </div>
@@ -1713,9 +1980,9 @@ function BankTransfersPage() {
                     <td className="py-4"><StatusBadge status={item.status} /></td>
                     <td className="py-4">
                       <div className="flex justify-end gap-2">
-                        <button disabled={saving} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Approve</button>
-                        <button disabled={saving} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50">Fail</button>
-                        <button onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit3 size={16} /></button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45">Approve</button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45">Fail</button>
+                        <button disabled={isFinalTransaction(item)} onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"><Edit3 size={16} /></button>
                       </div>
                     </td>
                   </tr>
@@ -1729,6 +1996,7 @@ function BankTransfersPage() {
       {editing && form ? (
         <BankTransferEditModal
           data={data}
+          editing={editing}
           form={form}
           saving={saving}
           setForm={setForm}
@@ -1740,7 +2008,9 @@ function BankTransfersPage() {
   );
 }
 
-function BankTransferEditModal({ data, form, saving, setForm, onClose, onSubmit }) {
+function BankTransferEditModal({ data, editing, form, saving, setForm, onClose, onSubmit }) {
+  const locked = isFinalTransaction(editing);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
       <form onSubmit={onSubmit} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -1760,7 +2030,7 @@ function BankTransferEditModal({ data, form, saving, setForm, onClose, onSubmit 
           <Field label="Contact Number" value={form.contact_number} onChange={(contact_number) => setForm({ ...form, contact_number })} />
           <Field label="Amount" type="number" value={form.amount} onChange={(amount) => setForm({ ...form, amount })} required />
           <Field label="Charge" type="number" value={form.charge} onChange={(charge) => setForm({ ...form, charge })} />
-          <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+          <select disabled={locked} value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60">
             {(data?.statuses || []).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
           </select>
         </div>
@@ -1770,7 +2040,7 @@ function BankTransferEditModal({ data, form, saving, setForm, onClose, onSubmit 
         </label>
         <div className="mt-5 flex justify-end gap-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button disabled={saving} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">{saving ? 'Saving...' : 'Save Transfer'}</button>
+          <button disabled={saving || locked} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">{locked ? 'Final Status Locked' : saving ? 'Saving...' : 'Save Transfer'}</button>
         </div>
       </form>
     </div>
@@ -1938,9 +2208,9 @@ function WalletWithdrawalsPage() {
                     <td className="py-4"><StatusBadge status={item.status} /></td>
                     <td className="py-4">
                       <div className="flex justify-end gap-2">
-                        <button disabled={saving} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Approve</button>
-                        <button disabled={saving} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50">Fail</button>
-                        <button onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit3 size={16} /></button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45">Approve</button>
+                        <button disabled={saving || isFinalTransaction(item)} onClick={() => quickStatus(item, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45">Fail</button>
+                        <button disabled={isFinalTransaction(item)} onClick={() => openEdit(item)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"><Edit3 size={16} /></button>
                       </div>
                     </td>
                   </tr>
@@ -1954,6 +2224,7 @@ function WalletWithdrawalsPage() {
       {editing && form ? (
         <WalletWithdrawalEditModal
           data={data}
+          editing={editing}
           form={form}
           saving={saving}
           setForm={setForm}
@@ -1965,7 +2236,9 @@ function WalletWithdrawalsPage() {
   );
 }
 
-function WalletWithdrawalEditModal({ data, form, saving, setForm, onClose, onSubmit }) {
+function WalletWithdrawalEditModal({ data, editing, form, saving, setForm, onClose, onSubmit }) {
+  const locked = isFinalTransaction(editing);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
       <form onSubmit={onSubmit} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -1985,7 +2258,7 @@ function WalletWithdrawalEditModal({ data, form, saving, setForm, onClose, onSub
           <Field label="Contact Number" value={form.contact_number} onChange={(contact_number) => setForm({ ...form, contact_number })} />
           <Field label="Amount" type="number" value={form.amount} onChange={(amount) => setForm({ ...form, amount })} required />
           <Field label="Charge" type="number" value={form.charge} onChange={(charge) => setForm({ ...form, charge })} />
-          <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+          <select disabled={locked} value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60">
             {(data?.statuses || []).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
           </select>
         </div>
@@ -1995,7 +2268,7 @@ function WalletWithdrawalEditModal({ data, form, saving, setForm, onClose, onSub
         </label>
         <div className="mt-5 flex justify-end gap-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button disabled={saving} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">{saving ? 'Saving...' : 'Save Withdrawal'}</button>
+          <button disabled={saving || locked} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">{locked ? 'Final Status Locked' : saving ? 'Saving...' : 'Save Withdrawal'}</button>
         </div>
       </form>
     </div>
@@ -2550,16 +2823,22 @@ function UsersPage() {
   const [usersData, setUsersData] = useState(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
 
-  const query = useMemo(() => ({ search, status }), [search, status]);
+  const query = useMemo(() => ({ search, status, page }), [search, status, page]);
+  const currentUsers = usersData?.users?.data || [];
+  const currentUserIds = currentUsers.map((user) => user.id);
+  const allCurrentSelected = currentUserIds.length > 0 && currentUserIds.every((id) => selectedUserIds.includes(id));
 
   async function loadUsers() {
     setLoading(true);
     try {
       const { data } = await api.get('/admin/users', { params: query });
       setUsersData(data);
+      setSelectedUserIds([]);
     } catch (apiError) {
       setNotice(apiError.response?.data?.message || 'Could not load users.');
     } finally {
@@ -2586,6 +2865,26 @@ function UsersPage() {
     await api.delete(`/admin/users/${user.id}`);
     setNotice('User deleted successfully.');
     loadUsers();
+  }
+
+  async function removeSelectedUsers() {
+    if (!selectedUserIds.length) return;
+    if (!window.confirm(`Delete ${selectedUserIds.length} selected users? This action cannot be undone.`)) return;
+
+    await api.delete('/admin/users/bulk-delete', { data: { ids: selectedUserIds } });
+    setNotice(`${selectedUserIds.length} selected users deleted successfully.`);
+    setSelectedUserIds([]);
+    loadUsers();
+  }
+
+  function toggleUserSelection(userId) {
+    setSelectedUserIds((ids) => ids.includes(userId)
+      ? ids.filter((id) => id !== userId)
+      : [...ids, userId]);
+  }
+
+  function toggleCurrentPageSelection() {
+    setSelectedUserIds(allCurrentSelected ? [] : currentUserIds);
   }
 
   async function updateUserAccess(user, updates) {
@@ -2632,15 +2931,30 @@ function UsersPage() {
         <div className="mb-4 grid gap-3 md:grid-cols-[1fr_180px]">
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4">
             <Search size={18} className="text-slate-400" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email or phone" className="h-12 w-full bg-transparent text-sm outline-none" />
+            <input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Search by name, email or phone" className="h-12 w-full bg-transparent text-sm outline-none" />
           </div>
-          <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
+          <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }} className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none">
             <option value="">All Status</option>
             <option value="active">Active</option>
             <option value="pending">Pending</option>
             <option value="inactive">Inactive</option>
             <option value="banned">Banned</option>
           </select>
+        </div>
+
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">
+            Showing {usersData?.users?.from || 0}-{usersData?.users?.to || 0} of {usersData?.users?.total || 0} users
+            {selectedUserIds.length ? <span className="ml-2 font-medium text-red-600">{selectedUserIds.length} selected</span> : null}
+          </p>
+          <button
+            type="button"
+            disabled={!selectedUserIds.length}
+            onClick={removeSelectedUsers}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Trash2 size={16} /> Delete Selected
+          </button>
         </div>
 
         {loading ? <LoadingBlock label="Loading users..." /> : !usersData?.users ? (
@@ -2650,6 +2964,14 @@ function UsersPage() {
             <table className="w-full min-w-[880px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <th className="py-3 pr-3">
+                    <input
+                      type="checkbox"
+                      checked={allCurrentSelected}
+                      onChange={toggleCurrentPageSelection}
+                      className="h-4 w-4 rounded border-slate-300 text-red-600"
+                    />
+                  </th>
                   <th className="py-3">User</th>
                   <th className="py-3">Phone</th>
                   <th className="py-3">Address</th>
@@ -2659,8 +2981,16 @@ function UsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {usersData.users.data.map((user) => (
+                {currentUsers.map((user) => (
                   <tr key={user.id} className="border-b border-slate-100">
+                    <td className="py-4 pr-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedUserIds.includes(user.id)}
+                        onChange={() => toggleUserSelection(user.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-red-600"
+                      />
+                    </td>
                     <td className="py-4">
                       <p className="font-medium text-slate-900">{user.name}</p>
                       <p className="text-xs text-slate-500">{user.email}</p>
@@ -2685,6 +3015,29 @@ function UsersPage() {
                 ))}
               </tbody>
             </table>
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-500">
+                Page {usersData.users.current_page} of {usersData.users.last_page}
+              </p>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={usersData.users.current_page <= 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={usersData.users.current_page >= usersData.users.last_page}
+                  onClick={() => setPage((value) => value + 1)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </Panel>
@@ -2883,6 +3236,7 @@ function NotificationsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [selectedUserRecord, setSelectedUserRecord] = useState(null);
   const [form, setForm] = useState({
     audience: 'all',
     user_id: '',
@@ -2893,14 +3247,20 @@ function NotificationsPage() {
   });
 
   useEffect(() => {
-    load();
-  }, []);
+    const timeout = window.setTimeout(() => {
+      load(userSearch);
+    }, userSearch.trim() ? 350 : 0);
 
-  async function load() {
+    return () => window.clearTimeout(timeout);
+  }, [userSearch]);
+
+  async function load(search = '') {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/admin/notifications');
+      const response = await api.get('/admin/notifications', {
+        params: search.trim() ? { search: search.trim() } : {},
+      });
       setData(response.data);
     } catch (apiError) {
       setError(apiError.response?.data?.message || 'Could not load notification dashboard.');
@@ -2923,7 +3283,7 @@ function NotificationsPage() {
       const result = response.data.result || {};
       setNotice(`${response.data.message} Success: ${result.success || 0}, Failed: ${result.failed || 0}, Devices: ${result.targeted_devices || 0}.`);
       setForm({ ...form, title: '', body: '' });
-      await load();
+      await load(userSearch);
     } catch (apiError) {
       const errors = apiError.response?.data?.errors;
       setError(errors ? Object.values(errors).flat()[0] : (apiError.response?.data?.message || 'Could not send notification.'));
@@ -2945,7 +3305,8 @@ function NotificationsPage() {
       user.status,
     ].filter(Boolean).join(' ').toLowerCase().includes(keyword));
   }, [users, userSearch]);
-  const selectedUser = users.find((user) => String(user.id) === String(form.user_id));
+  const selectedUser = selectedUserRecord
+    || users.find((user) => String(user.id) === String(form.user_id));
 
   return (
     <div className="space-y-5">
@@ -2984,7 +3345,10 @@ function NotificationsPage() {
         <form onSubmit={send} className="grid gap-5 lg:grid-cols-[1fr_360px]">
           <Panel title="Compose Notification">
             <div className="space-y-4">
-              <SelectField label="Audience" value={form.audience} onChange={(audience) => setForm({ ...form, audience, user_id: audience === 'all' ? '' : form.user_id })} options={['all', 'user']} />
+              <SelectField label="Audience" value={form.audience} onChange={(audience) => {
+                setForm({ ...form, audience, user_id: audience === 'all' ? '' : form.user_id });
+                if (audience === 'all') setSelectedUserRecord(null);
+              }} options={['all', 'user']} />
               {form.audience === 'user' ? (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <span className="mb-2 block text-sm font-medium text-slate-700">Select User</span>
@@ -3003,7 +3367,10 @@ function NotificationsPage() {
                       <span className="min-w-0 truncate text-red-700">
                         Selected: {selectedUser.name} - {selectedUser.email}
                       </span>
-                      <button type="button" onClick={() => setForm({ ...form, user_id: '' })} className="ml-3 text-xs font-medium text-red-600">
+                      <button type="button" onClick={() => {
+                        setForm({ ...form, user_id: '' });
+                        setSelectedUserRecord(null);
+                      }} className="ml-3 text-xs font-medium text-red-600">
                         Clear
                       </button>
                     </div>
@@ -3017,7 +3384,10 @@ function NotificationsPage() {
                         <button
                           key={user.id}
                           type="button"
-                          onClick={() => setForm({ ...form, user_id: user.id })}
+                          onClick={() => {
+                            setForm({ ...form, user_id: user.id });
+                            setSelectedUserRecord(user);
+                          }}
                           className={`w-full rounded-lg border px-3 py-3 text-left transition ${active ? 'border-red-300 bg-white shadow-sm' : 'border-slate-200 bg-white hover:border-red-200'}`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -3193,6 +3563,8 @@ function GeneralSettingsPage() {
   const [form, setForm] = useState({
     youtube_url: '',
     telegram_url: '',
+    signup_video_url: '',
+    remove_signup_video: false,
     home_popup_enabled: true,
     home_popup_title: 'Welcome to TrustRemit',
     home_popup_body: 'Manage payments, transfers and account services securely from one place.',
@@ -3200,6 +3572,13 @@ function GeneralSettingsPage() {
     home_popup_image_url: '',
     remove_home_popup_image: false,
     maintenance_mode: false,
+    payment_ssl_enabled: true,
+    payment_eps_enabled: false,
+    payment_default_gateway: 'ssl',
+    payment_eps_init_url: 'https://storegadget.online/epsnext/init',
+    payment_eps_success_url: 'https://storegadget.online/epsnext/success',
+    payment_eps_fail_url: 'https://storegadget.online/epsnext/fail',
+    payment_eps_cancel_url: 'https://storegadget.online/epsnext/cancel',
     add_money_enabled: true,
     add_money_min_amount: '10',
     add_money_max_amount: '500000',
@@ -3223,6 +3602,7 @@ function GeneralSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [popupImage, setPopupImage] = useState(null);
+  const [signupVideo, setSignupVideo] = useState(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -3238,6 +3618,8 @@ function GeneralSettingsPage() {
       setForm({
         youtube_url: response.data.settings?.youtube_url || '',
         telegram_url: response.data.settings?.telegram_url || '',
+        signup_video_url: response.data.settings?.signup_video_url || '',
+        remove_signup_video: false,
         home_popup_enabled: response.data.settings?.home_popup_enabled !== false,
         home_popup_title: response.data.settings?.home_popup_title || 'Welcome to TrustRemit',
         home_popup_body: response.data.settings?.home_popup_body || 'Manage payments, transfers and account services securely from one place.',
@@ -3245,6 +3627,13 @@ function GeneralSettingsPage() {
         home_popup_image_url: response.data.settings?.home_popup_image_url || '',
         remove_home_popup_image: false,
         maintenance_mode: Boolean(response.data.settings?.maintenance_mode),
+        payment_ssl_enabled: response.data.settings?.payment_ssl_enabled !== false,
+        payment_eps_enabled: Boolean(response.data.settings?.payment_eps_enabled),
+        payment_default_gateway: response.data.settings?.payment_default_gateway || 'ssl',
+        payment_eps_init_url: response.data.settings?.payment_eps_init_url || 'https://storegadget.online/epsnext/init',
+        payment_eps_success_url: response.data.settings?.payment_eps_success_url || 'https://storegadget.online/epsnext/success',
+        payment_eps_fail_url: response.data.settings?.payment_eps_fail_url || 'https://storegadget.online/epsnext/fail',
+        payment_eps_cancel_url: response.data.settings?.payment_eps_cancel_url || 'https://storegadget.online/epsnext/cancel',
         add_money_enabled: response.data.settings?.add_money_enabled !== false,
         add_money_min_amount: response.data.settings?.add_money_min_amount?.toString() || '10',
         add_money_max_amount: response.data.settings?.add_money_max_amount?.toString() || '500000',
@@ -3281,15 +3670,19 @@ function GeneralSettingsPage() {
       const payload = new FormData();
       Object.entries(form).forEach(([key, value]) => {
         if (key === 'home_popup_image_url') return;
+        if (key === 'signup_video_url') return;
         payload.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : (value ?? ''));
       });
       if (popupImage) payload.append('home_popup_image', popupImage);
+      if (signupVideo) payload.append('signup_video', signupVideo);
       const response = await api.post('/admin/general-settings', payload, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setForm({
         youtube_url: response.data.settings?.youtube_url || '',
         telegram_url: response.data.settings?.telegram_url || '',
+        signup_video_url: response.data.settings?.signup_video_url || '',
+        remove_signup_video: false,
         home_popup_enabled: response.data.settings?.home_popup_enabled !== false,
         home_popup_title: response.data.settings?.home_popup_title || 'Welcome to TrustRemit',
         home_popup_body: response.data.settings?.home_popup_body || 'Manage payments, transfers and account services securely from one place.',
@@ -3297,6 +3690,13 @@ function GeneralSettingsPage() {
         home_popup_image_url: response.data.settings?.home_popup_image_url || '',
         remove_home_popup_image: false,
         maintenance_mode: Boolean(response.data.settings?.maintenance_mode),
+        payment_ssl_enabled: response.data.settings?.payment_ssl_enabled !== false,
+        payment_eps_enabled: Boolean(response.data.settings?.payment_eps_enabled),
+        payment_default_gateway: response.data.settings?.payment_default_gateway || 'ssl',
+        payment_eps_init_url: response.data.settings?.payment_eps_init_url || 'https://storegadget.online/epsnext/init',
+        payment_eps_success_url: response.data.settings?.payment_eps_success_url || 'https://storegadget.online/epsnext/success',
+        payment_eps_fail_url: response.data.settings?.payment_eps_fail_url || 'https://storegadget.online/epsnext/fail',
+        payment_eps_cancel_url: response.data.settings?.payment_eps_cancel_url || 'https://storegadget.online/epsnext/cancel',
         add_money_enabled: response.data.settings?.add_money_enabled !== false,
         add_money_min_amount: response.data.settings?.add_money_min_amount?.toString() || '10',
         add_money_max_amount: response.data.settings?.add_money_max_amount?.toString() || '500000',
@@ -3318,6 +3718,7 @@ function GeneralSettingsPage() {
         wallet_withdrawal_max_amount: response.data.settings?.wallet_withdrawal_max_amount?.toString() || '500000',
       });
       setPopupImage(null);
+      setSignupVideo(null);
       setNotice(response.data.message);
     } catch (apiError) {
       const errors = apiError.response?.data?.errors;
@@ -3360,6 +3761,71 @@ function GeneralSettingsPage() {
                 className="h-5 w-5 accent-red-600"
               />
             </label>
+          </Panel>
+
+          <Panel title="Payment Gateways">
+            <div className="grid gap-4 lg:grid-cols-3">
+              <label className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Default Gateway</span>
+                <select
+                  value={form.payment_default_gateway}
+                  onChange={(event) => setForm({ ...form, payment_default_gateway: event.target.value })}
+                  className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-red-400"
+                >
+                  <option value="ssl">SSLCommerz</option>
+                  <option value="eps">EPS</option>
+                </select>
+              </label>
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-900">SSLCommerz</p>
+                  <p className="mt-1 text-xs text-slate-500">{form.payment_ssl_enabled ? 'Enabled for add money' : 'Disabled'}</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.payment_ssl_enabled}
+                  onChange={(event) => setForm({ ...form, payment_ssl_enabled: event.target.checked })}
+                  className="h-5 w-5 accent-red-600"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-900">EPS</p>
+                  <p className="mt-1 text-xs text-slate-500">{form.payment_eps_enabled ? 'Enabled for add money' : 'Disabled'}</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.payment_eps_enabled}
+                  onChange={(event) => setForm({ ...form, payment_eps_enabled: event.target.checked })}
+                  className="h-5 w-5 accent-red-600"
+                />
+              </label>
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <PaymentGatewayUrlField
+                label="EPS Init URL"
+                value={form.payment_eps_init_url}
+                onChange={(payment_eps_init_url) => setForm({ ...form, payment_eps_init_url })}
+              />
+              <PaymentGatewayUrlField
+                label="EPS Success URL"
+                value={form.payment_eps_success_url}
+                onChange={(payment_eps_success_url) => setForm({ ...form, payment_eps_success_url })}
+              />
+              <PaymentGatewayUrlField
+                label="EPS Fail URL"
+                value={form.payment_eps_fail_url}
+                onChange={(payment_eps_fail_url) => setForm({ ...form, payment_eps_fail_url })}
+              />
+              <PaymentGatewayUrlField
+                label="EPS Cancel URL"
+                value={form.payment_eps_cancel_url}
+                onChange={(payment_eps_cancel_url) => setForm({ ...form, payment_eps_cancel_url })}
+              />
+            </div>
+            <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+              EPS credentials stay inside the EPS payment server. The app only uses these safe init/return endpoints.
+            </p>
           </Panel>
 
           <Panel title="Home Popup">
@@ -3514,15 +3980,56 @@ function GeneralSettingsPage() {
             </p>
           </Panel>
 
-          <Panel title="Social Service Links">
+          <Panel title="Social & Signup Video">
             <div className="grid gap-4 md:grid-cols-2">
-              <SocialLinkField
-                icon={Youtube}
-                label="YouTube Link"
-                value={form.youtube_url}
-                placeholder="https://youtube.com/@citygoremit"
-                onChange={(youtube_url) => setForm({ ...form, youtube_url })}
-              />
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                    <Youtube size={18} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">Signup Tutorial Video</p>
+                    <p className="text-xs text-slate-500">Upload a 9:16 MP4/WebM video for the login page popup.</p>
+                  </div>
+                </div>
+                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  {signupVideo || form.signup_video_url ? (
+                    <video
+                      src={signupVideo ? URL.createObjectURL(signupVideo) : form.signup_video_url}
+                      controls
+                      className="aspect-[9/16] max-h-64 w-full bg-slate-950 object-contain"
+                    />
+                  ) : (
+                    <div className="flex aspect-[9/16] max-h-64 items-center justify-center text-sm text-slate-400">No signup video uploaded</div>
+                  )}
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <label className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                    Upload Video
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        setSignupVideo(file);
+                        setForm({ ...form, remove_signup_video: false });
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSignupVideo(null);
+                      setForm({ ...form, signup_video_url: '', remove_signup_video: true });
+                    }}
+                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-white"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
               <SocialLinkField
                 icon={Send}
                 label="Telegram Link"
@@ -3532,7 +4039,7 @@ function GeneralSettingsPage() {
               />
             </div>
             <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-              If a link is empty, the app shows a clean unavailable message instead of opening anything.
+              Telegram opens from the login page. The signup video plays inside the app, not in YouTube.
             </p>
             <button disabled={saving} className="mt-5 rounded-xl bg-red-600 px-6 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">
               {saving ? 'Saving...' : 'Save General Settings'}
@@ -3600,6 +4107,20 @@ function ServiceControlField({ title, enabled, charge, minAmount, maxAmount, hid
   );
 }
 
+function PaymentGatewayUrlField({ label, value, onChange }) {
+  return (
+    <label className="block rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">{label}</span>
+      <input
+        type="url"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-red-400"
+      />
+    </label>
+  );
+}
+
 function SocialLinkField({ icon: Icon, label, value, onChange, placeholder }) {
   return (
     <label className="block rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -3638,6 +4159,7 @@ function BannersPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyBannerForm);
   const [imageFile, setImageFile] = useState(null);
@@ -3653,6 +4175,7 @@ function BannersPage() {
     try {
       const response = await api.get('/admin/banners', { params: nextQuery });
       setData(response.data);
+      setSelectedIds([]);
     } catch (apiError) {
       setError(apiError.response?.data?.message || 'Could not load banners.');
     } finally {
@@ -3738,7 +4261,25 @@ function BannersPage() {
     }
   }
 
+  async function deleteSelectedBanners() {
+    if (!selectedIds.length) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected banners? This action cannot be undone.`)) return;
+    setSaving(true);
+    setError('');
+    try {
+      await api.delete('/admin/banners/bulk-delete', { data: { ids: selectedIds } });
+      setNotice(`${selectedIds.length} selected banners deleted successfully.`);
+      await load();
+    } catch (apiError) {
+      setError(apiError.response?.data?.message || 'Could not delete selected banners.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const banners = data?.banners?.data || [];
+  const bannerIds = banners.map((banner) => banner.id);
+  const allBannersSelected = bannerIds.length > 0 && bannerIds.every((id) => selectedIds.includes(id));
 
   return (
     <div className="space-y-5">
@@ -3781,6 +4322,16 @@ function BannersPage() {
       {notice ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
       {error ? <ErrorBlock message={error} /> : null}
 
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={allBannersSelected} onChange={() => setSelectedIds(allBannersSelected ? [] : bannerIds)} className="h-4 w-4 rounded border-slate-300 text-red-600" />
+          Select visible banners
+        </label>
+        <button type="button" disabled={!selectedIds.length || saving} onClick={deleteSelectedBanners} className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
+          <Trash2 size={16} /> Delete Selected {selectedIds.length ? `(${selectedIds.length})` : ''}
+        </button>
+      </div>
+
       {loading ? <LoadingBlock label="Loading banners..." /> : (
         <div className="grid gap-4 lg:grid-cols-2">
           {banners.map((banner) => (
@@ -3792,7 +4343,10 @@ function BannersPage() {
                     <h3 className="text-lg font-medium text-slate-950">{banner.title}</h3>
                     <p className="mt-1 text-sm text-slate-500">{banner.subtitle || 'No subtitle'}</p>
                   </div>
-                  <StatusBadge status={banner.is_active ? 'active' : 'inactive'} />
+                  <div className="flex items-center gap-2">
+                    <input type="checkbox" checked={selectedIds.includes(banner.id)} onChange={() => setSelectedIds((ids) => ids.includes(banner.id) ? ids.filter((id) => id !== banner.id) : [...ids, banner.id])} className="h-4 w-4 rounded border-slate-300 text-red-600" />
+                    <StatusBadge status={banner.is_active ? 'active' : 'inactive'} />
+                  </div>
                 </div>
                 <div className="mt-4 grid gap-2 text-sm text-slate-500 sm:grid-cols-2">
                   <p>Action: <span className="font-medium text-slate-800">{banner.action_type}</span></p>
@@ -4329,6 +4883,7 @@ function DriveOfferOrdersPage() {
   }
 
   const orders = data?.orders?.data || [];
+  const editingLocked = isFinalTransaction(editing);
 
   return (
     <div className="space-y-5">
@@ -4396,9 +4951,9 @@ function DriveOfferOrdersPage() {
                     <td className="py-4"><StatusBadge status={order.status} /></td>
                     <td className="py-4 pr-5">
                       <div className="flex justify-end gap-2">
-                        <button disabled={saving} onClick={() => quickStatus(order, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Success</button>
-                        <button disabled={saving} onClick={() => quickStatus(order, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50">Fail</button>
-                        <button onClick={() => openEdit(order)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit3 size={16} /></button>
+                        <button disabled={saving || isFinalTransaction(order)} onClick={() => quickStatus(order, 'successful')} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45">Success</button>
+                        <button disabled={saving || isFinalTransaction(order)} onClick={() => quickStatus(order, 'failed')} className="rounded-xl border border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45">Fail</button>
+                        <button disabled={isFinalTransaction(order)} onClick={() => openEdit(order)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"><Edit3 size={16} /></button>
                       </div>
                     </td>
                   </tr>
@@ -4422,7 +4977,7 @@ function DriveOfferOrdersPage() {
             </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <Field label="Mobile Number" value={form.mobile_number} onChange={(mobile_number) => setForm({ ...form, mobile_number })} required />
-              <SelectField label="Status" value={form.status} onChange={(status) => setForm({ ...form, status })} options={data?.statuses || []} />
+              <SelectField label="Status" value={form.status} onChange={(status) => setForm({ ...form, status })} options={data?.statuses || []} disabled={editingLocked} />
               <Field label="Offer Title" value={form.offer_title} onChange={(offer_title) => setForm({ ...form, offer_title })} required />
               <Field label="Data Amount" value={form.data_amount} onChange={(data_amount) => setForm({ ...form, data_amount })} />
               <Field label="Validity" value={form.validity} onChange={(validity) => setForm({ ...form, validity })} required />
@@ -4435,7 +4990,7 @@ function DriveOfferOrdersPage() {
             </label>
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => { setEditing(null); setForm(null); }} className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-              <button disabled={saving} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">{saving ? 'Saving...' : 'Save Order'}</button>
+              <button disabled={saving || editingLocked} className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">{editingLocked ? 'Final Status Locked' : saving ? 'Saving...' : 'Save Order'}</button>
             </div>
           </form>
         </div>
@@ -4452,6 +5007,7 @@ const exchangeRateFormDefaults = {
   currency_name: '',
   bdt_rate: '',
   service_fee: '0',
+  incentive_amount: '0',
   delivery_time: '',
   note: '',
   is_active: true,
@@ -4460,13 +5016,14 @@ const exchangeRateFormDefaults = {
 
 function ExchangeRatesPage() {
   const [rates, setRates] = useState([]);
-  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, average_rate: 0 });
+  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, average_rate: 0, total_incentive: 0 });
   const [pagination, setPagination] = useState(null);
   const [query, setQuery] = useState({ search: '', status: 'all', page: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(null);
+  const [selectedRateIds, setSelectedRateIds] = useState([]);
 
   const loadRates = useCallback(async (nextQuery = query) => {
     setLoading(true);
@@ -4474,8 +5031,9 @@ function ExchangeRatesPage() {
     try {
       const response = await api.get('/admin/exchange-rates', { params: nextQuery });
       setRates(response.data?.rates?.data || []);
-      setStats(response.data?.stats || { total: 0, active: 0, inactive: 0, average_rate: 0 });
+      setStats(response.data?.stats || { total: 0, active: 0, inactive: 0, average_rate: 0, total_incentive: 0 });
       setPagination(response.data?.rates || null);
+      setSelectedRateIds([]);
     } catch (apiError) {
       setError(apiError.response?.data?.message || 'Could not load exchange rates.');
     } finally {
@@ -4505,14 +5063,31 @@ function ExchangeRatesPage() {
     }
   }
 
+  async function deleteSelectedRates() {
+    if (!selectedRateIds.length) return;
+    if (!window.confirm(`Delete ${selectedRateIds.length} selected exchange rates? This action cannot be undone.`)) return;
+
+    try {
+      await api.delete('/admin/exchange-rates/bulk-delete', { data: { ids: selectedRateIds } });
+      setNotice(`${selectedRateIds.length} selected exchange rates deleted successfully.`);
+      loadRates();
+    } catch (apiError) {
+      setError(apiError.response?.data?.message || 'Could not delete selected exchange rates.');
+    }
+  }
+
+  const rateIds = rates.map((rate) => rate.id);
+  const allRatesSelected = rateIds.length > 0 && rateIds.every((id) => selectedRateIds.includes(id));
+
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-5">
         {[
           ['Total Markets', stats.total || 0, 'Admin managed countries'],
           ['Active Rates', stats.active || 0, 'Visible in app'],
           ['Inactive Rates', stats.inactive || 0, 'Hidden from users'],
           ['Average Rate', `৳${Number(stats.average_rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Against BDT'],
+          ['Incentives', `৳${Number(stats.total_incentive || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'BDT bonus per currency'],
         ].map(([title, value, subtitle]) => (
           <div key={title} className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">{title}</p>
@@ -4523,6 +5098,16 @@ function ExchangeRatesPage() {
       </div>
 
       {notice ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
+
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={allRatesSelected} onChange={() => setSelectedRateIds(allRatesSelected ? [] : rateIds)} className="h-4 w-4 rounded border-slate-300 text-red-600" />
+          Select visible exchange rates
+        </label>
+        <button type="button" disabled={!selectedRateIds.length} onClick={deleteSelectedRates} className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
+          <Trash2 size={16} /> Delete Selected {selectedRateIds.length ? `(${selectedRateIds.length})` : ''}
+        </button>
+      </div>
 
       <Panel title="Exchange Rate Management">
         <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -4543,16 +5128,18 @@ function ExchangeRatesPage() {
 
         {loading ? <LoadingBlock label="Loading exchange rates..." /> : error ? <ErrorBlock message={error} /> : (
           <div className="overflow-hidden rounded-[14px] border border-slate-200">
-            <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr_120px] gap-4 bg-slate-50 px-4 py-3 text-xs font-medium uppercase tracking-[0.16em] text-slate-400 lg:grid">
+            <div className="hidden grid-cols-[1.4fr_.9fr_.9fr_.9fr_.9fr_.8fr_110px] gap-4 bg-slate-50 px-4 py-3 text-xs font-medium uppercase tracking-[0.16em] text-slate-400 lg:grid">
               <span>Country</span>
               <span>Currency</span>
               <span>BDT Rate</span>
+              <span>Incentive</span>
+              <span>Rate + Commission</span>
               <span>Status</span>
               <span className="text-right">Action</span>
             </div>
             <div className="divide-y divide-slate-100">
               {rates.length ? rates.map((rate) => (
-                <div key={rate.id} className="grid gap-4 px-4 py-4 lg:grid-cols-[1.6fr_1fr_1fr_1fr_120px] lg:items-center">
+                <div key={rate.id} className="grid gap-4 px-4 py-4 lg:grid-cols-[1.4fr_.9fr_.9fr_.9fr_.9fr_.8fr_110px] lg:items-center">
                   <div className="flex items-center gap-3">
                     <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-2xl">{rate.country_flag || '🏳️'}</span>
                     <div>
@@ -4567,6 +5154,14 @@ function ExchangeRatesPage() {
                   <div>
                     <p className="font-medium text-slate-950">৳{Number(rate.bdt_rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
                     <p className="text-xs text-slate-500">Fee {formatMoney(rate.service_fee)}</p>
+                  </div>
+                  <div>
+                    <p className="font-medium text-slate-950">৳{Number(rate.incentive_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
+                    <p className="text-xs text-slate-500">Per 1 {rate.currency_code}</p>
+                  </div>
+                  <div>
+                    <p className="font-medium text-emerald-700">৳{(Number(rate.bdt_rate || 0) + Number(rate.incentive_amount || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
+                    <p className="text-xs text-slate-500">User gets / 1 {rate.currency_code}</p>
                   </div>
                   <StatusBadge status={rate.is_active ? 'active' : 'inactive'} />
                   <div className="flex justify-end gap-2">
@@ -4606,6 +5201,7 @@ function ExchangeRateModal({ rate, initial, onClose, onSaved }) {
     currency_code: initial.currency_code || '',
     bdt_rate: initial.bdt_rate?.toString() || '',
     service_fee: initial.service_fee?.toString() || '0',
+    incentive_amount: initial.incentive_amount?.toString() || '0',
     sort_order: initial.sort_order?.toString() || '0',
     is_active: initial.is_active ?? true,
   });
@@ -4622,6 +5218,7 @@ function ExchangeRateModal({ rate, initial, onClose, onSaved }) {
       country_code: form.country_code.toUpperCase(),
       currency_code: form.currency_code.toUpperCase(),
       service_fee: form.service_fee || '0',
+      incentive_amount: form.incentive_amount || '0',
       sort_order: form.sort_order || '0',
     };
 
@@ -4659,6 +5256,7 @@ function ExchangeRateModal({ rate, initial, onClose, onSaved }) {
           <Field label="Currency Name" value={form.currency_name || ''} onChange={(currency_name) => setForm({ ...form, currency_name })} />
           <Field label="BDT Rate" type="number" value={form.bdt_rate} onChange={(bdt_rate) => setForm({ ...form, bdt_rate })} required />
           <Field label="Service Fee" type="number" value={form.service_fee} onChange={(service_fee) => setForm({ ...form, service_fee })} />
+          <Field label="Incentive BDT per 1 Currency" type="number" value={form.incentive_amount} onChange={(incentive_amount) => setForm({ ...form, incentive_amount })} />
           <Field label="Delivery Time" value={form.delivery_time || ''} onChange={(delivery_time) => setForm({ ...form, delivery_time })} />
           <Field label="Sort Order" type="number" value={form.sort_order} onChange={(sort_order) => setForm({ ...form, sort_order })} />
           <ToggleField label="Visible in app" checked={Boolean(form.is_active)} onChange={(is_active) => setForm({ ...form, is_active })} />
@@ -4680,11 +5278,11 @@ function ExchangeRateModal({ rate, initial, onClose, onSaved }) {
   );
 }
 
-function SelectField({ label, value, onChange, options }) {
+function SelectField({ label, value, onChange, options, disabled = false }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-medium text-slate-700">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none transition focus:border-red-400 focus:bg-white">
+      <select disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none transition focus:border-red-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60">
         {options.map((option) => <option key={option} value={option}>{option ? titleCase(option) : 'All'}</option>)}
       </select>
     </label>
@@ -4865,6 +5463,17 @@ function titleCase(value) {
   return String(value || '')
     .replaceAll('_', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function successRate(successful, total) {
+  const totalCount = Number(total || 0);
+  if (!totalCount) return 0;
+
+  return Math.round((Number(successful || 0) / totalCount) * 100);
+}
+
+function isFinalTransaction(item) {
+  return ['failed', 'rejected'].includes(item?.status);
 }
 
 let chatAudioContext = null;

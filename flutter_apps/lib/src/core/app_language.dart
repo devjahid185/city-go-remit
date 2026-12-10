@@ -32,9 +32,12 @@ class AppLanguageController {
   }
 
   static Future<void> setLanguage(AppLanguage language) async {
+    if (notifier.value != language) {
+      notifier.value = language;
+    }
+
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_languageKey, language.code);
-    notifier.value = language;
   }
 }
 
@@ -66,6 +69,9 @@ class AppText {
     'add_money_soon': 'Add money option will be available soon.',
     'you_send': 'You Send',
     'you_get': 'You Get',
+    'you_pay': 'You Pay',
+    'balance_received': 'Balance Received',
+    'incentive': 'Incentive',
     'continue': 'Continue',
     'processing': 'Processing...',
     'enter_valid_amount': 'Enter a valid amount.',
@@ -153,9 +159,10 @@ class AppText {
     'history_filter_all': 'All',
     'history_filter_in': 'In',
     'history_filter_out': 'Out',
+    'history_filter_add_money': 'Add Money',
     'history_filter_recharge': 'Recharge',
     'history_filter_bank_transfer': 'Bank Transfer',
-    'history_filter_wallet_withdrawal': 'Wallet Withdraw',
+    'history_filter_wallet_withdrawal': 'MFS Withdraw',
     'history_filter_drive_offer': 'Drive Offer',
     'history_filter_pending': 'Pending',
     'history_today': 'Today',
@@ -207,13 +214,13 @@ class AppText {
     'bank_transfer': 'Bank\nTransfer',
     'bank_transfer_title': 'Bank Transfer',
     'bank_transfer_header': 'Withdraw your available balance to any Bangladesh bank account with a smooth review process.',
-    'wallet_withdrawal': 'Wallet\nWithdraw',
-    'wallet_withdrawal_title': 'Wallet Withdrawal',
+    'wallet_withdrawal': 'MFS\nWithdraw',
+    'wallet_withdrawal_title': 'MFS Withdrawal',
     'wallet_withdrawal_header': 'Withdraw your available balance to bKash, Nagad or Rocket with a smooth review process.',
     'wallet_number': 'Wallet Number',
-    'confirm_wallet_withdrawal': 'Confirm Wallet Withdrawal',
-    'wallet_withdrawal_submitted': 'Wallet Withdrawal Request Submitted',
-    'min_wallet_withdrawal': 'Minimum wallet withdrawal amount is BDT 50',
+    'confirm_wallet_withdrawal': 'Confirm MFS Withdrawal',
+    'wallet_withdrawal_submitted': 'MFS Withdrawal Request Submitted',
+    'min_wallet_withdrawal': 'Minimum MFS withdrawal amount is BDT 50',
     'select_bank': 'Select Bank',
     'branch_name': 'Branch Name',
     'branch_name_hint': 'Branch name optional',
@@ -278,6 +285,8 @@ class AppText {
     'exchange_empty': 'No active exchange rates found',
     'delivery_time': 'Delivery time',
     'prayer_schedule': 'Prayer Schedule',
+    'add_money_video_title': 'How to Add Money',
+    'add_money_video_subtitle': 'Watch the complete video guide before adding money.',
     'detecting_location': 'Detecting location...',
     'prayer_unavailable': 'Prayer schedule is unavailable right now.',
     'retry': 'Retry',
@@ -299,6 +308,9 @@ class AppText {
     'add_money_soon': 'অ্যাড মানি অপশন শিগগিরই চালু হবে।',
     'you_send': 'আপনি পাঠাবেন',
     'you_get': 'আপনি পাবেন',
+    'you_pay': 'আপনি পেমেন্ট করবেন',
+    'balance_received': 'ব্যালেন্স পাবেন',
+    'incentive': 'ইনসেনটিভ',
     'continue': 'কন্টিনিউ',
     'processing': 'প্রসেস হচ্ছে...',
     'enter_valid_amount': 'সঠিক পরিমাণ লিখুন।',
@@ -386,9 +398,10 @@ class AppText {
     'history_filter_all': 'সব',
     'history_filter_in': 'ইন',
     'history_filter_out': 'আউট',
+    'history_filter_add_money': 'অ্যাড মানি',
     'history_filter_recharge': 'রিচার্জ',
     'history_filter_bank_transfer': 'ব্যাংক ট্রান্সফার',
-    'history_filter_wallet_withdrawal': 'ওয়ালেট উইথড্র',
+    'history_filter_wallet_withdrawal': 'এমএফএস উইথড্র',
     'history_filter_drive_offer': 'ড্রাইভ অফার',
     'history_filter_pending': 'পেন্ডিং',
     'history_today': 'আজ',
@@ -440,13 +453,13 @@ class AppText {
     'bank_transfer': 'ব্যাংক\nট্রান্সফার',
     'bank_transfer_title': 'ব্যাংক ট্রান্সফার',
     'bank_transfer_header': 'সহজ রিভিউ প্রসেসের মাধ্যমে বাংলাদেশের যেকোনো ব্যাংক অ্যাকাউন্টে ব্যালেন্স উইথড্র করুন।',
-    'wallet_withdrawal': 'ওয়ালেট\nউইথড্র',
-    'wallet_withdrawal_title': 'ওয়ালেট উইথড্র',
+    'wallet_withdrawal': 'এমএফএস\nউইথড্র',
+    'wallet_withdrawal_title': 'এমএফএস উইথড্র',
     'wallet_withdrawal_header': 'সহজ রিভিউ প্রসেসের মাধ্যমে bKash, Nagad বা Rocket-এ ব্যালেন্স উইথড্র করুন।',
     'wallet_number': 'ওয়ালেট নম্বর',
-    'confirm_wallet_withdrawal': 'ওয়ালেট উইথড্র নিশ্চিত করুন',
-    'wallet_withdrawal_submitted': 'ওয়ালেট উইথড্র রিকোয়েস্ট সাবমিট হয়েছে',
-    'min_wallet_withdrawal': 'সর্বনিম্ন ওয়ালেট উইথড্র BDT 50',
+    'confirm_wallet_withdrawal': 'এমএফএস উইথড্র নিশ্চিত করুন',
+    'wallet_withdrawal_submitted': 'এমএফএস উইথড্র রিকোয়েস্ট সাবমিট হয়েছে',
+    'min_wallet_withdrawal': 'সর্বনিম্ন এমএফএস উইথড্র BDT 50',
     'select_bank': 'ব্যাংক নির্বাচন করুন',
     'branch_name': 'ব্রাঞ্চের নাম',
     'branch_name_hint': 'ব্রাঞ্চের নাম ঐচ্ছিক',
@@ -510,6 +523,8 @@ class AppText {
     'exchange_empty': 'কোনো সক্রিয় এক্সচেঞ্জ রেট পাওয়া যায়নি',
     'delivery_time': 'ডেলিভারি সময়',
     'prayer_schedule': 'নামাজের সময়সূচি',
+    'add_money_video_title': 'কীভাবে অ্যাড মানি করবেন',
+    'add_money_video_subtitle': 'অ্যাড মানি করার আগে সম্পূর্ণ ভিডিও নির্দেশনাটি দেখুন।',
     'detecting_location': 'লোকেশন দেখা হচ্ছে...',
     'prayer_unavailable': 'নামাজের সময়সূচি এখন পাওয়া যাচ্ছে না।',
     'retry': 'আবার চেষ্টা',

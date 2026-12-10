@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TrustRemit</string>
+    <string name="facebook_app_id">2606533629767492</string>
+    <string name="facebook_client_token">22b83410213f342ea7c8e2e4ada2508b</string>
+    <string name="fb_login_protocol_scheme">fb2606533629767492</string>
+</resources>

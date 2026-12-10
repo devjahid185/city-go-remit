@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\ExchangeRate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class ExchangeRateController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $query = ExchangeRate::query()
@@ -39,6 +42,7 @@ class ExchangeRateController extends Controller
                 'active' => ExchangeRate::query()->where('is_active', true)->count(),
                 'inactive' => ExchangeRate::query()->where('is_active', false)->count(),
                 'average_rate' => round((float) ExchangeRate::query()->avg('bdt_rate'), 2),
+                'total_incentive' => round((float) ExchangeRate::query()->sum('incentive_amount'), 2),
             ],
             'rates' => $rates,
         ]);
@@ -73,6 +77,11 @@ class ExchangeRateController extends Controller
         ]);
     }
 
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, ExchangeRate::class, 'exchange rates');
+    }
+
     private function validated(Request $request, ?ExchangeRate $exchangeRate = null): array
     {
         $data = $request->validate([
@@ -90,6 +99,7 @@ class ExchangeRateController extends Controller
             'currency_name' => ['nullable', 'string', 'max:120'],
             'bdt_rate' => ['required', 'numeric', 'min:0.0001', 'max:9999999'],
             'service_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'incentive_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'delivery_time' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['sometimes', 'boolean'],
@@ -99,6 +109,7 @@ class ExchangeRateController extends Controller
         $data['country_code'] = strtoupper($data['country_code']);
         $data['currency_code'] = strtoupper($data['currency_code']);
         $data['service_fee'] = $data['service_fee'] ?? 0;
+        $data['incentive_amount'] = $data['incentive_amount'] ?? 0;
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
         return $data;

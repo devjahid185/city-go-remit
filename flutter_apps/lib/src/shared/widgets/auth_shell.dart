@@ -7,6 +7,7 @@ class AuthShell extends StatelessWidget {
     required this.subtitle,
     required this.children,
     this.footer,
+    this.topLeading,
     super.key,
   });
 
@@ -14,6 +15,7 @@ class AuthShell extends StatelessWidget {
   final String subtitle;
   final List<Widget> children;
   final Widget? footer;
+  final Widget? topLeading;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,16 @@ class AuthShell extends StatelessWidget {
               color: AppColors.financePrimary.withValues(alpha: .10),
             ),
           ),
+          if (topLeading != null)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 18, top: 12),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: topLeading,
+                ),
+              ),
+            ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {

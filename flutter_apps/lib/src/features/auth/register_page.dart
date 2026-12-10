@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
 import 'package:flutter_apps/src/features/auth/otp_page.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
+import 'package:flutter_apps/src/services/location_service.dart';
+import 'package:flutter_apps/src/services/meta_app_events_service.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/utils/validators.dart';
 import 'package:flutter_apps/src/shared/widgets/app_button.dart';
@@ -25,8 +31,16 @@ class _RegisterPageState extends State<RegisterPage> {
   final _confirm = TextEditingController();
   final _referralCode = TextEditingController();
   final _api = AuthApi();
+  GeoLocation _location = GeoLocation.fallback();
   bool _loading = false;
+  bool _detectingLocation = true;
   bool _obscure = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _detectLocation();
+  }
 
   @override
   void dispose() {
@@ -48,6 +62,9 @@ class _RegisterPageState extends State<RegisterPage> {
       email: _email.text.trim(),
       phone: _phone.text.trim(),
       address: _address.text.trim(),
+      countryName: _location.countryName,
+      countryCode: _location.dialCode,
+      countryFlag: _location.flag,
       password: _password.text,
       passwordConfirmation: _confirm.text,
       referralCode: _referralCode.text.trim(),
@@ -56,6 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _loading = false);
 
     if (result.ok) {
+      unawaited(MetaAppEventsService.instance.logRegistrationSubmitted(method: 'email'));
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => OtpPage(
@@ -67,6 +85,18 @@ class _RegisterPageState extends State<RegisterPage> {
     } else {
       showAppMessage(context, result.message);
     }
+  }
+
+  Future<void> _detectLocation() async {
+    final location = await const LocationService().detect();
+    if (!mounted) return;
+    setState(() {
+      _location = location;
+      _detectingLocation = false;
+      if (_address.text.trim().isEmpty || _address.text.trim() == 'Dhaka, Bangladesh') {
+        _address.text = location.addressHint;
+      }
+    });
   }
 
   @override
@@ -99,10 +129,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 validator: requiredEmail,
               ),
               const SizedBox(height: 14),
+              _CountryBadge(
+                location: _location,
+                loading: _detectingLocation,
+                onRefresh: _detectLocation,
+              ),
+              const SizedBox(height: 14),
               AppTextField(
                 controller: _phone,
                 label: 'Phone Number',
-                hint: '+880 1XXX-XXXXXX',
+                hint: '${_location.dialCode} 1XXX-XXXXXX',
                 keyboardType: TextInputType.phone,
                 validator: requiredField,
               ),
@@ -156,6 +192,88 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CountryBadge extends StatelessWidget {
+  const _CountryBadge({
+    required this.location,
+    required this.loading,
+    required this.onRefresh,
+  });
+
+  final GeoLocation location;
+  final bool loading;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.financeSurfaceLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.financeLine),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.financeLine),
+            ),
+            child: loading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(location.flag, style: const TextStyle(fontSize: 23)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loading ? 'Detecting country...' : location.countryName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  loading
+                      ? 'Using your network IP'
+                      : 'Country code ${location.dialCode} • ${location.countryCode}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.financeMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: loading ? null : onRefresh,
+            icon: const Icon(Icons.refresh_rounded),
+            color: AppColors.financePrimary,
+            tooltip: 'Refresh country',
+          ),
+        ],
+      ),
     );
   }
 }

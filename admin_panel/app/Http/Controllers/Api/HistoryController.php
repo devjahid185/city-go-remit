@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AddMoneyTransaction;
 use App\Models\BankTransfer;
 use App\Models\BillPayment;
 use App\Models\DriveOfferOrder;
 use App\Models\MobileRecharge;
+use App\Models\User;
 use App\Models\WalletWithdrawal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,11 +21,54 @@ class HistoryController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $recharges = MobileRecharge::query()
-            ->where('email', $data['email'])
+        $email = trim($data['email']);
+        $user = User::query()
+            ->where('email', $email)
+            ->where('is_admin', false)
+            ->first();
+        $userId = $user?->id;
+
+        $deposits = AddMoneyTransaction::query()
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->latest()
             ->limit(50)
             ->get()
+            ->toBase()
+            ->map(fn (AddMoneyTransaction $deposit): array => [
+                'id' => 'deposit-'.$deposit->id,
+                'reference' => $deposit->transaction_id,
+                'title' => 'Add Money',
+                'subtitle' => $deposit->gateway,
+                'category' => 'add_money',
+                'direction' => 'in',
+                'amount' => (float) $deposit->amount,
+                'currency' => $deposit->currency,
+                'status' => $deposit->status,
+                'created_at' => $deposit->created_at?->toISOString(),
+                'processed_at' => $deposit->processed_at?->toISOString(),
+                'meta' => [
+                    'gateway' => $deposit->gateway,
+                    'payment_id' => $deposit->external_payment_id,
+                    'external_transaction_id' => $deposit->external_transaction_id,
+                ],
+            ]);
+
+        $recharges = MobileRecharge::query()
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->toBase()
             ->map(fn (MobileRecharge $recharge): array => [
                 'id' => 'recharge-'.$recharge->id,
                 'reference' => $recharge->transaction_id,
@@ -44,10 +89,16 @@ class HistoryController extends Controller
             ]);
 
         $billPayments = BillPayment::query()
-            ->where('email', $data['email'])
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->latest()
             ->limit(50)
             ->get()
+            ->toBase()
             ->map(fn (BillPayment $bill): array => [
                 'id' => 'bill-'.$bill->id,
                 'reference' => $bill->transaction_id,
@@ -70,10 +121,16 @@ class HistoryController extends Controller
             ]);
 
         $bankTransfers = BankTransfer::query()
-            ->where('email', $data['email'])
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->latest()
             ->limit(50)
             ->get()
+            ->toBase()
             ->map(fn (BankTransfer $transfer): array => [
                 'id' => 'bank-transfer-'.$transfer->id,
                 'reference' => $transfer->transaction_id,
@@ -96,10 +153,16 @@ class HistoryController extends Controller
             ]);
 
         $walletWithdrawals = WalletWithdrawal::query()
-            ->where('email', $data['email'])
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->latest()
             ->limit(50)
             ->get()
+            ->toBase()
             ->map(fn (WalletWithdrawal $withdrawal): array => [
                 'id' => 'wallet-withdrawal-'.$withdrawal->id,
                 'reference' => $withdrawal->transaction_id,
@@ -121,10 +184,16 @@ class HistoryController extends Controller
             ]);
 
         $driveOfferOrders = DriveOfferOrder::query()
-            ->where('email', $data['email'])
+            ->where(function ($query) use ($email, $userId): void {
+                $query->where('email', $email);
+                if ($userId) {
+                    $query->orWhere('user_id', $userId);
+                }
+            })
             ->latest()
             ->limit(50)
             ->get()
+            ->toBase()
             ->map(fn (DriveOfferOrder $order): array => [
                 'id' => 'drive-offer-'.$order->id,
                 'reference' => $order->transaction_id,
@@ -147,6 +216,7 @@ class HistoryController extends Controller
             ]);
 
         $histories = $recharges
+            ->merge($deposits)
             ->merge($billPayments)
             ->merge($bankTransfers)
             ->merge($walletWithdrawals)
@@ -158,8 +228,9 @@ class HistoryController extends Controller
             'message' => 'History loaded successfully.',
             'summary' => [
                 'total' => $histories->count(),
-                'in' => 0,
-                'out' => $histories->count(),
+                'in' => $deposits->count(),
+                'out' => $histories->count() - $deposits->count(),
+                'add_money' => $deposits->count(),
                 'recharge' => $recharges->count(),
                 'bank_transfer' => $bankTransfers->count(),
                 'wallet_withdrawal' => $walletWithdrawals->count(),

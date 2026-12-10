@@ -1,0 +1,13 @@
+{
+  "default_provider": "sohoj_bazar",
+  "providers": [
+    {
+      "id": "sokher_bazar",
+      "domain": "https://sokherbazar.shop"
+    },
+    {
+      "id": "sohoj_bazar",
+      "domain": "https://sohojbazar.com"
+    }
+  ]
+}

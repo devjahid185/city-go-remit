@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/features/auth/account_blocked_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/finance_history_tab.dart';
 import 'package:flutter_apps/src/features/finance/pages/finance_home_tab.dart';
@@ -26,6 +27,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _api = AuthApi();
   int _currentIndex = 0;
   late final PageController _pageController;
+  final ValueNotifier<int> _historyRefreshSignal = ValueNotifier<int>(0);
   late List<Widget> _pages;
   OverlayEntry? _swipeHintEntry;
   Timer? _accessCheckTimer;
@@ -34,6 +36,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLanguageController.notifier.addListener(_handleLanguageChanged);
     _pageController = PageController();
     _pages = _buildPages();
     _verifyAccountAccess();
@@ -58,10 +61,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppLanguageController.notifier.removeListener(_handleLanguageChanged);
     _accessCheckTimer?.cancel();
     _removeSwipeHint();
+    _historyRefreshSignal.dispose();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _handleLanguageChanged() {
+    if (!mounted) return;
+    setState(() {
+      _pages = _buildPages();
+    });
   }
 
   @override
@@ -119,7 +131,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _changePage(int index) {
-    if (_currentIndex == index) return;
+    if (_currentIndex == index) {
+      if (index == 2) _historyRefreshSignal.value++;
+      return;
+    }
     setState(() => _currentIndex = index);
     _pageController.animateToPage(
       index,
@@ -154,7 +169,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ),
       const _KeepAlivePage(child: FinanceServicesTab()),
-      const _KeepAlivePage(child: FinanceHistoryTab()),
+      _KeepAlivePage(child: FinanceHistoryTab(refreshSignal: _historyRefreshSignal)),
       _KeepAlivePage(child: FinanceSettingsTab(name: widget.name)),
     ];
   }
@@ -168,7 +183,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         bottom: false,
         child: PageView(
           controller: _pageController,
-          onPageChanged: (index) => setState(() => _currentIndex = index),
+          onPageChanged: (index) {
+            setState(() => _currentIndex = index);
+            if (index == 2) _historyRefreshSignal.value++;
+          },
           allowImplicitScrolling: false,
           children: _pages,
         ),

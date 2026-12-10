@@ -10,9 +10,11 @@ import 'package:flutter_apps/src/features/finance/pages/drive_offer_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/live_chat_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/mobile_recharge_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/notification_center_page.dart';
+import 'package:flutter_apps/src/features/finance/pages/wallet_withdrawal_page.dart';
 import 'package:flutter_apps/src/features/finance/widgets/finance_top_bar.dart';
 import 'package:flutter_apps/src/features/finance/widgets/service_tile.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
+import 'package:flutter_apps/src/services/link_launcher.dart';
 import 'package:flutter_apps/src/services/prayer_schedule_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 
@@ -29,6 +31,8 @@ class FinanceHomeTab extends StatefulWidget {
 class _FinanceHomeTabState extends State<FinanceHomeTab> {
   final _cardKey = GlobalKey<_CardPreviewState>();
   final _api = AuthApi();
+  String _youtubeUrl = '';
+  String _telegramUrl = '';
   Map<String, dynamic> _serviceSettings = {};
 
   @override
@@ -47,36 +51,32 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
   Widget build(BuildContext context) {
     final services = [
       _HomeServiceItem(
+        key: 'wallet_withdrawal',
+        icon: Icons.account_balance_wallet_rounded,
+        label: AppText.t('wallet_withdrawal'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const WalletWithdrawalPage()),
+        ),
+      ),
+      _HomeServiceItem(
         key: 'bank_transfer',
-        icon: Icons.sync_alt_rounded,
+        icon: Icons.account_balance_rounded,
         label: AppText.t('bank_transfer'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const BankTransferPage()),
         ),
       ),
       _HomeServiceItem(
-        key: 'mobile_recharge',
-        icon: Icons.phone_iphone_rounded,
-        label: AppText.t('mobile_recharge'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MobileRechargePage()),
-        ),
+        key: 'youtube',
+        icon: Icons.play_circle_fill_rounded,
+        label: AppText.t('youtube'),
+        onTap: () => _openLink(_youtubeUrl, 'YouTube'),
       ),
       _HomeServiceItem(
-        key: 'bill_payment',
-        icon: Icons.receipt_long_rounded,
-        label: AppText.t('bill_payment'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const BillPaymentPage()),
-        ),
-      ),
-      _HomeServiceItem(
-        key: 'drive_offer',
-        icon: Icons.wifi_tethering_rounded,
-        label: AppText.t('drive_offer'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const DriveOfferPage()),
-        ),
+        key: 'telegram',
+        icon: Icons.telegram_rounded,
+        label: AppText.t('telegram'),
+        onTap: () => _openLink(_telegramUrl, 'Telegram'),
       ),
     ].where((service) => _serviceEnabled(service.key)).toList();
 
@@ -146,6 +146,13 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
           padding: EdgeInsets.symmetric(horizontal: 20),
           child: _PrayerScheduleSection(),
         ),
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _AddMoneyVideoCard(
+            onTap: () => _openLink(_youtubeUrl, 'YouTube'),
+          ),
+        ),
         const SizedBox(height: 120),
       ],
     );
@@ -156,8 +163,19 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
     if (!mounted || !result.ok) return;
     final settings = result.data['settings'] as Map<String, dynamic>? ?? {};
     setState(() {
+      _youtubeUrl = settings['youtube_url']?.toString() ?? '';
+      _telegramUrl = settings['telegram_url']?.toString() ?? '';
       _serviceSettings = settings['services'] as Map<String, dynamic>? ?? {};
     });
+  }
+
+  Future<void> _openLink(String url, String label) async {
+    final opened = await const LinkLauncher().open(url);
+    if (opened || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppText.t('social_link_unavailable').replaceFirst(':name', label))),
+    );
   }
 
   bool _serviceEnabled(String key) {
@@ -181,6 +199,101 @@ class _HomeServiceItem {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+}
+
+class _AddMoneyVideoCard extends StatelessWidget {
+  const _AddMoneyVideoCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.financePrimary, Color(0xFF12806F)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.financePrimary.withValues(alpha: .18),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: .28),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppText.t('add_money_video_title'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      AppText.t('add_money_video_subtitle'),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .82),
+                        fontSize: 12,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PrayerScheduleSection extends StatefulWidget {
@@ -986,9 +1099,12 @@ class _CardPreviewState extends State<_CardPreview> {
                     bottom: 0,
                     child: Center(
                       child: _AddMoneyButton(
-                        onTap: () => Navigator.of(context).push(
+                        onTap: () async {
+                          final updated = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(builder: (_) => const AddMoneyPage()),
-                        ),
+                          );
+                          if (updated == true) await refreshProfile();
+                        },
                       ),
                     ),
                   ),

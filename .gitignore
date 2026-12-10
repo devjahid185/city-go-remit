@@ -9,6 +9,12 @@ stitch_professional_fintech_app_redesign/
 stitch_professional_fintech_app_redesign (1)/
 stitch_professional_fintech_app_redesign (2)/
 *.zip
+.tmp-*
+eps-test-payload.json
+github_profile_devjahid185/
+**/error_log
+**/.rnd
+**/Apple-AuthKey*
 
 # Environment and secrets
 .env
