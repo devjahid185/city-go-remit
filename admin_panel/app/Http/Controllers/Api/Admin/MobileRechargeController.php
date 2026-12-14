@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\MobileRecharge;
 use App\Services\TransactionStatusNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class MobileRechargeController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -73,6 +76,12 @@ class MobileRechargeController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (in_array($recharge->status, ['rejected', 'failed'], true)) {
+            return response()->json([
+                'message' => 'Failed or rejected transactions cannot be changed.',
+            ], 409);
+        }
+
         $previousStatus = $recharge->status;
         $data['charge'] = $data['charge'] ?? $recharge->charge ?? 0;
         $data['total_amount'] = (float) $data['amount'] + (float) $data['charge'];
@@ -114,6 +123,20 @@ class MobileRechargeController extends Controller
             'message' => 'Recharge transaction updated successfully.',
             'recharge' => $fresh,
         ]);
+    }
+
+    public function destroy(MobileRecharge $recharge): JsonResponse
+    {
+        $recharge->delete();
+
+        return response()->json([
+            'message' => 'Recharge transaction deleted successfully.',
+        ]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, MobileRecharge::class, 'recharge transactions');
     }
 
     private function operators(): array

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BillPayment;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\AdminEventNotificationService;
 use App\Services\AppServiceSettings;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -58,7 +59,7 @@ class BillPaymentController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, OtpService $otpService): JsonResponse
+    public function confirm(Request $request, OtpService $otpService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $this->validatedBillData($request);
         $otpData = $request->validate(['otp' => ['required', 'digits:6']]);
@@ -106,6 +107,13 @@ class BillPaymentController extends Controller
         });
 
         OtpVerification::query()->whereKey($verification->id)->delete();
+
+        $adminNotifier->transactionCreated(
+            'Bill Payment',
+            $bill,
+            (float) $bill->total_amount,
+            "{$bill->email} requested {$bill->provider} bill payment. Amount BDT ".number_format((float) $bill->total_amount, 2).'.',
+        );
 
         return response()->json([
             'message' => 'Bill payment request submitted successfully and is waiting for admin approval.',

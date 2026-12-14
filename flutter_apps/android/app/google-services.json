@@ -22,6 +22,51 @@
           }
         },
         {
+          "client_id": "945338558097-80gt8e1o5h3rcjtbeqo05glussvn65bi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sohojit.city.go.remit",
+            "certificate_hash": "93b8f4a42cc263e09f441c9b1e5bc006fb1f516d"
+          }
+        },
+        {
+          "client_id": "945338558097-i3r997cq8sacac96st9qbe7jkc5drh39.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sohojit.city.go.remit",
+            "certificate_hash": "b5ffb90a89f45038e78dcdd1c592046702c6c4a3"
+          }
+        },
+        {
+          "client_id": "945338558097-aalgq6jmh00pembk3hfmdr74v1u2nv7n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDziAhORhX7EvKagKWPzezGZ_gq6q7Zdho"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "945338558097-aalgq6jmh00pembk3hfmdr74v1u2nv7n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:945338558097:android:988ec5105c298d6d448130",
+        "android_client_info": {
+          "package_name": "com.sohojit.city.go.remit.adminchat"
+        }
+      },
+      "oauth_client": [
+        {
           "client_id": "945338558097-aalgq6jmh00pembk3hfmdr74v1u2nv7n.apps.googleusercontent.com",
           "client_type": 3
         }

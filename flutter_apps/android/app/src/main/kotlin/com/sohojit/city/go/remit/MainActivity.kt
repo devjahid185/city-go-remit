@@ -67,9 +67,10 @@ class MainActivity : FlutterActivity() {
 
     private fun openUrl(url: String): Boolean {
         if (url.isBlank()) return false
+        val normalizedUrl = if (url.contains("://")) url else "https://$url"
 
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalizedUrl)).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }

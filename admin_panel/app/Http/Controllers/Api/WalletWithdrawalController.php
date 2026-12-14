@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Models\WalletWithdrawal;
+use App\Services\AdminEventNotificationService;
 use App\Services\AppServiceSettings;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ class WalletWithdrawalController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, OtpService $otpService): JsonResponse
+    public function confirm(Request $request, OtpService $otpService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $this->validatedWithdrawalData($request);
         $otpData = $request->validate(['otp' => ['required', 'digits:6']]);
@@ -105,6 +106,13 @@ class WalletWithdrawalController extends Controller
         });
 
         OtpVerification::query()->whereKey($verification->id)->delete();
+
+        $adminNotifier->transactionCreated(
+            'Wallet Withdrawal',
+            $withdrawal,
+            (float) $withdrawal->total_amount,
+            "{$withdrawal->email} requested {$withdrawal->wallet_provider} wallet withdrawal. Amount BDT ".number_format((float) $withdrawal->total_amount, 2).'.',
+        );
 
         return response()->json([
             'message' => 'Wallet withdrawal request submitted successfully and is waiting for admin processing.',

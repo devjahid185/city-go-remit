@@ -122,6 +122,7 @@ class DatabaseSeeder extends Seeder
                 'currency_name' => $currencyName,
                 'bdt_rate' => $rate,
                 'service_fee' => $fee,
+                'incentive_amount' => 0,
                 'delivery_time' => $delivery,
                 'note' => 'Admin-managed indicative exchange rate. Please update from your operational rate desk.',
                 'is_active' => true,

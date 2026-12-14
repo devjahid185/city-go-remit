@@ -83,6 +83,25 @@ class BannerController extends Controller
         ]);
     }
 
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
+            'ids.*' => ['integer', 'distinct', 'exists:app_banners,id'],
+        ]);
+
+        $banners = AppBanner::query()->whereIn('id', $data['ids'])->get();
+        foreach ($banners as $banner) {
+            Storage::disk('public')->delete($banner->image_path);
+            $banner->delete();
+        }
+
+        return response()->json([
+            'message' => $banners->count().' banners deleted successfully.',
+            'deleted' => $banners->count(),
+        ]);
+    }
+
     private function validatedData(Request $request, bool $updating = false): array
     {
         return $request->validate([

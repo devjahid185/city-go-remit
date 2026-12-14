@@ -15,9 +15,8 @@ enum AppLanguage {
 class AppLanguageController {
   AppLanguageController._();
 
-  static final ValueNotifier<AppLanguage> notifier = ValueNotifier<AppLanguage>(
-    AppLanguage.english,
-  );
+  static final ValueNotifier<AppLanguage> notifier =
+      ValueNotifier<AppLanguage>(AppLanguage.english);
 
   static const _languageKey = 'app_language';
 
@@ -33,9 +32,12 @@ class AppLanguageController {
   }
 
   static Future<void> setLanguage(AppLanguage language) async {
+    if (notifier.value != language) {
+      notifier.value = language;
+    }
+
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_languageKey, language.code);
-    notifier.value = language;
   }
 }
 
@@ -44,7 +46,11 @@ class AppText {
 
   static String get languageName => AppLanguageController.current.nativeName;
 
-  static String get fontFamily => 'AnekBangla';
+  static String get fontFamily {
+    return AppLanguageController.current == AppLanguage.bengali
+        ? 'HindSiliguri'
+        : 'Inter';
+  }
 
   static String t(String key) {
     final table = AppLanguageController.current == AppLanguage.bengali
@@ -63,19 +69,20 @@ class AppText {
     'add_money_soon': 'Add money option will be available soon.',
     'you_send': 'You Send',
     'you_get': 'You Get',
+    'you_pay': 'You Pay',
+    'balance_received': 'Balance Received',
+    'incentive': 'Incentive',
     'continue': 'Continue',
     'processing': 'Processing...',
     'enter_valid_amount': 'Enter a valid amount.',
     'amount_limit_message': 'Amount must be between BDT :min and BDT :max.',
     'payment_link_unavailable': 'Payment link is not available right now.',
     'maintenance_title': 'We’ll be back shortly',
-    'maintenance_body':
-        'TrustRemit is currently under scheduled maintenance. Please try again in a little while.',
+    'maintenance_body': 'TrustRemit is currently under scheduled maintenance. Please try again in a little while.',
     'try_again': 'Try Again',
     'service_unavailable': 'This service is temporarily unavailable.',
     'account_blocked_title': 'Account Blocked',
-    'account_blocked_body':
-        'Your account is currently blocked. Please contact support for help.',
+    'account_blocked_body': 'Your account is currently blocked. Please contact support for help.',
     'back_to_login': 'Back to Login',
     'chat_blocked': 'Live chat is unavailable for your account.',
     'account': 'ACCOUNT',
@@ -152,9 +159,10 @@ class AppText {
     'history_filter_all': 'All',
     'history_filter_in': 'In',
     'history_filter_out': 'Out',
+    'history_filter_add_money': 'Add Money',
     'history_filter_recharge': 'Recharge',
     'history_filter_bank_transfer': 'Bank Transfer',
-    'history_filter_wallet_withdrawal': 'Wallet Withdraw',
+    'history_filter_wallet_withdrawal': 'MFS Withdraw',
     'history_filter_drive_offer': 'Drive Offer',
     'history_filter_pending': 'Pending',
     'history_today': 'Today',
@@ -178,26 +186,21 @@ class AppText {
     'drive_offer': 'Drive\nOffer',
     'drive_offer_title': 'Drive Offers',
     'drive_offer_header': 'Live internet offers',
-    'drive_offer_body':
-        'Choose an operator pack, confirm by email OTP and wait for admin processing.',
+    'drive_offer_body': 'Choose an operator pack, confirm by email OTP and wait for admin processing.',
     'choose_offer': 'Choose Offer',
     'offers': 'offers',
     'number_after_offer': 'Enter number for selected offer',
     'number_matched': 'number matched',
     'select_drive_offer': 'Please select an internet offer.',
-    'offer_operator_mismatch':
-        'Selected offer does not match this mobile number operator.',
-    'enter_number_for_offers':
-        'Enter an 11-digit mobile number to filter offers by operator.',
+    'offer_operator_mismatch': 'Selected offer does not match this mobile number operator.',
+    'enter_number_for_offers': 'Enter an 11-digit mobile number to filter offers by operator.',
     'no_drive_offers': 'No active offers found for this operator right now.',
     'confirm_drive_offer': 'Confirm Offer',
-    'drive_offer_note':
-        'After OTP verification, the amount will be held from your balance. If admin rejects it, the amount will be refunded.',
+    'drive_offer_note': 'After OTP verification, the amount will be held from your balance. If admin rejects it, the amount will be refunded.',
     'drive_offer_submitted': 'Internet Offer Request Submitted',
     'bill_payment': 'Bill\nPayment',
     'bill_payment_title': 'Bill Payment',
-    'bill_payment_header':
-        'Pay utility, internet, credit card, education, insurance and government bills from one secure place.',
+    'bill_payment_header': 'Pay utility, internet, credit card, education, insurance and government bills from one secure place.',
     'bill_provider': 'Bill Provider',
     'bill_type': 'Bill Type',
     'contact_number': 'Contact Number',
@@ -206,21 +209,18 @@ class AppText {
     'service_charge': 'Service charge',
     'total': 'Total',
     'max_bill_payment': 'Maximum bill amount is BDT 500,000',
-    'bill_payment_note':
-        'After OTP verification, your bill payment request will wait for admin approval.',
+    'bill_payment_note': 'After OTP verification, your bill payment request will wait for admin approval.',
     'bill_request_submitted': 'Bill Payment Request Submitted',
     'bank_transfer': 'Bank\nTransfer',
     'bank_transfer_title': 'Bank Transfer',
-    'bank_transfer_header':
-        'Withdraw your available balance to any Bangladesh bank account with a smooth review process.',
-    'wallet_withdrawal': 'Wallet\nWithdraw',
-    'wallet_withdrawal_title': 'Wallet Withdrawal',
-    'wallet_withdrawal_header':
-        'Withdraw your available balance to bKash, Nagad or Rocket with a smooth review process.',
+    'bank_transfer_header': 'Withdraw your available balance to any Bangladesh bank account with a smooth review process.',
+    'wallet_withdrawal': 'MFS\nWithdraw',
+    'wallet_withdrawal_title': 'MFS Withdrawal',
+    'wallet_withdrawal_header': 'Withdraw your available balance to bKash, Nagad or Rocket with a smooth review process.',
     'wallet_number': 'Wallet Number',
-    'confirm_wallet_withdrawal': 'Confirm Wallet Withdrawal',
-    'wallet_withdrawal_submitted': 'Wallet Withdrawal Request Submitted',
-    'min_wallet_withdrawal': 'Minimum wallet withdrawal amount is BDT 50',
+    'confirm_wallet_withdrawal': 'Confirm MFS Withdrawal',
+    'wallet_withdrawal_submitted': 'MFS Withdrawal Request Submitted',
+    'min_wallet_withdrawal': 'Minimum MFS withdrawal amount is BDT 50',
     'select_bank': 'Select Bank',
     'branch_name': 'Branch Name',
     'branch_name_hint': 'Branch name optional',
@@ -232,8 +232,7 @@ class AppText {
     'routing_number_hint': 'Optional routing number',
     'withdraw_amount': 'Withdraw Amount',
     'confirm_bank_transfer': 'Confirm Bank Transfer',
-    'bank_transfer_note':
-        'After OTP verification, your balance will be held and the transfer will wait for admin processing.',
+    'bank_transfer_note': 'After OTP verification, your balance will be held and the transfer will wait for admin processing.',
     'bank_transfer_submitted': 'Bank Transfer Request Submitted',
     'invalid_bank_account': 'Enter a valid bank account number',
     'min_bank_transfer': 'Minimum bank transfer amount is BDT 100',
@@ -269,8 +268,7 @@ class AppText {
     'done': 'Done',
     'live_chat': 'Live Chat',
     'support_chat': 'Support\nChat',
-    'chat_header':
-        'Chat with support in real time. Typing, seen and unread status stay synced while the app is open.',
+    'chat_header': 'Chat with support in real time. Typing, seen and unread status stay synced while the app is open.',
     'chat_input_hint': 'Write your message...',
     'chat_empty': 'No messages yet',
     'chat_empty_body': 'Send a message and our support team will reply here.',
@@ -287,6 +285,8 @@ class AppText {
     'exchange_empty': 'No active exchange rates found',
     'delivery_time': 'Delivery time',
     'prayer_schedule': 'Prayer Schedule',
+    'add_money_video_title': 'How to Add Money',
+    'add_money_video_subtitle': 'Watch the complete video guide before adding money.',
     'detecting_location': 'Detecting location...',
     'prayer_unavailable': 'Prayer schedule is unavailable right now.',
     'retry': 'Retry',
@@ -308,19 +308,20 @@ class AppText {
     'add_money_soon': 'অ্যাড মানি অপশন শিগগিরই চালু হবে।',
     'you_send': 'আপনি পাঠাবেন',
     'you_get': 'আপনি পাবেন',
+    'you_pay': 'আপনি পেমেন্ট করবেন',
+    'balance_received': 'ব্যালেন্স পাবেন',
+    'incentive': 'ইনসেনটিভ',
     'continue': 'কন্টিনিউ',
     'processing': 'প্রসেস হচ্ছে...',
     'enter_valid_amount': 'সঠিক পরিমাণ লিখুন।',
     'amount_limit_message': 'পরিমাণ BDT :min থেকে BDT :max এর মধ্যে হতে হবে।',
     'payment_link_unavailable': 'পেমেন্ট লিংক এখন পাওয়া যাচ্ছে না।',
     'maintenance_title': 'আমরা শিগগিরই ফিরছি',
-    'maintenance_body':
-        'TrustRemit এখন মেইনটেন্যান্সে আছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    'maintenance_body': 'TrustRemit এখন মেইনটেন্যান্সে আছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
     'try_again': 'আবার চেষ্টা করুন',
     'service_unavailable': 'এই সার্ভিসটি সাময়িকভাবে বন্ধ আছে।',
     'account_blocked_title': 'অ্যাকাউন্ট ব্লক করা হয়েছে',
-    'account_blocked_body':
-        'আপনার অ্যাকাউন্ট বর্তমানে ব্লক করা আছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।',
+    'account_blocked_body': 'আপনার অ্যাকাউন্ট বর্তমানে ব্লক করা আছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।',
     'back_to_login': 'লগইনে ফিরুন',
     'chat_blocked': 'আপনার অ্যাকাউন্টের জন্য লাইভ চ্যাট বন্ধ আছে।',
     'account': 'অ্যাকাউন্ট',
@@ -397,9 +398,10 @@ class AppText {
     'history_filter_all': 'সব',
     'history_filter_in': 'ইন',
     'history_filter_out': 'আউট',
+    'history_filter_add_money': 'অ্যাড মানি',
     'history_filter_recharge': 'রিচার্জ',
     'history_filter_bank_transfer': 'ব্যাংক ট্রান্সফার',
-    'history_filter_wallet_withdrawal': 'ওয়ালেট উইথড্র',
+    'history_filter_wallet_withdrawal': 'এমএফএস উইথড্র',
     'history_filter_drive_offer': 'ড্রাইভ অফার',
     'history_filter_pending': 'পেন্ডিং',
     'history_today': 'আজ',
@@ -423,26 +425,21 @@ class AppText {
     'drive_offer': 'ড্রাইভ\nঅফার',
     'drive_offer_title': 'ড্রাইভ অফার',
     'drive_offer_header': 'লাইভ ইন্টারনেট অফার',
-    'drive_offer_body':
-        'অপারেটর প্যাক বেছে নিন, ইমেইল OTP দিয়ে কনফার্ম করুন এবং অ্যাডমিন প্রসেসিংয়ের জন্য অপেক্ষা করুন।',
+    'drive_offer_body': 'অপারেটর প্যাক বেছে নিন, ইমেইল OTP দিয়ে কনফার্ম করুন এবং অ্যাডমিন প্রসেসিংয়ের জন্য অপেক্ষা করুন।',
     'choose_offer': 'অফার বাছাই করুন',
     'offers': 'অফার',
     'number_after_offer': 'নির্বাচিত অফারের জন্য নম্বর দিন',
     'number_matched': 'নম্বর মিলেছে',
     'select_drive_offer': 'একটি ইন্টারনেট অফার নির্বাচন করুন।',
-    'offer_operator_mismatch':
-        'নির্বাচিত অফার এই মোবাইল নম্বরের অপারেটরের সাথে মিলছে না।',
-    'enter_number_for_offers':
-        'অপারেটর অনুযায়ী অফার দেখতে ১১ ডিজিটের মোবাইল নম্বর লিখুন।',
+    'offer_operator_mismatch': 'নির্বাচিত অফার এই মোবাইল নম্বরের অপারেটরের সাথে মিলছে না।',
+    'enter_number_for_offers': 'অপারেটর অনুযায়ী অফার দেখতে ১১ ডিজিটের মোবাইল নম্বর লিখুন।',
     'no_drive_offers': 'এই অপারেটরের জন্য এখন কোনো সক্রিয় অফার নেই।',
     'confirm_drive_offer': 'অফার নিশ্চিত করুন',
-    'drive_offer_note':
-        'OTP ভেরিফাই করার পর আপনার ব্যালেন্স থেকে টাকা হোল্ড হবে। অ্যাডমিন রিজেক্ট করলে টাকা রিফান্ড হবে।',
+    'drive_offer_note': 'OTP ভেরিফাই করার পর আপনার ব্যালেন্স থেকে টাকা হোল্ড হবে। অ্যাডমিন রিজেক্ট করলে টাকা রিফান্ড হবে।',
     'drive_offer_submitted': 'ইন্টারনেট অফার রিকোয়েস্ট সাবমিট হয়েছে',
     'bill_payment': 'বিল\nপেমেন্ট',
     'bill_payment_title': 'বিল পেমেন্ট',
-    'bill_payment_header':
-        'ইউটিলিটি, ইন্টারনেট, ক্রেডিট কার্ড, শিক্ষা, ইনস্যুরেন্স ও সরকারি বিল এক জায়গা থেকেই পেমেন্ট করুন।',
+    'bill_payment_header': 'ইউটিলিটি, ইন্টারনেট, ক্রেডিট কার্ড, শিক্ষা, ইনস্যুরেন্স ও সরকারি বিল এক জায়গা থেকেই পেমেন্ট করুন।',
     'bill_provider': 'বিল প্রোভাইডার',
     'bill_type': 'বিল টাইপ',
     'contact_number': 'যোগাযোগ নম্বর',
@@ -451,21 +448,18 @@ class AppText {
     'service_charge': 'সার্ভিস চার্জ',
     'total': 'মোট',
     'max_bill_payment': 'সর্বোচ্চ বিল পরিমাণ BDT 500,000',
-    'bill_payment_note':
-        'OTP ভেরিফাই করার পর আপনার বিল পেমেন্ট রিকোয়েস্ট অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করবে।',
+    'bill_payment_note': 'OTP ভেরিফাই করার পর আপনার বিল পেমেন্ট রিকোয়েস্ট অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করবে।',
     'bill_request_submitted': 'বিল পেমেন্ট রিকোয়েস্ট সাবমিট হয়েছে',
     'bank_transfer': 'ব্যাংক\nট্রান্সফার',
     'bank_transfer_title': 'ব্যাংক ট্রান্সফার',
-    'bank_transfer_header':
-        'সহজ রিভিউ প্রসেসের মাধ্যমে বাংলাদেশের যেকোনো ব্যাংক অ্যাকাউন্টে ব্যালেন্স উইথড্র করুন।',
-    'wallet_withdrawal': 'ওয়ালেট\nউইথড্র',
-    'wallet_withdrawal_title': 'ওয়ালেট উইথড্র',
-    'wallet_withdrawal_header':
-        'সহজ রিভিউ প্রসেসের মাধ্যমে bKash, Nagad বা Rocket-এ ব্যালেন্স উইথড্র করুন।',
+    'bank_transfer_header': 'সহজ রিভিউ প্রসেসের মাধ্যমে বাংলাদেশের যেকোনো ব্যাংক অ্যাকাউন্টে ব্যালেন্স উইথড্র করুন।',
+    'wallet_withdrawal': 'এমএফএস\nউইথড্র',
+    'wallet_withdrawal_title': 'এমএফএস উইথড্র',
+    'wallet_withdrawal_header': 'সহজ রিভিউ প্রসেসের মাধ্যমে bKash, Nagad বা Rocket-এ ব্যালেন্স উইথড্র করুন।',
     'wallet_number': 'ওয়ালেট নম্বর',
-    'confirm_wallet_withdrawal': 'ওয়ালেট উইথড্র নিশ্চিত করুন',
-    'wallet_withdrawal_submitted': 'ওয়ালেট উইথড্র রিকোয়েস্ট সাবমিট হয়েছে',
-    'min_wallet_withdrawal': 'সর্বনিম্ন ওয়ালেট উইথড্র BDT 50',
+    'confirm_wallet_withdrawal': 'এমএফএস উইথড্র নিশ্চিত করুন',
+    'wallet_withdrawal_submitted': 'এমএফএস উইথড্র রিকোয়েস্ট সাবমিট হয়েছে',
+    'min_wallet_withdrawal': 'সর্বনিম্ন এমএফএস উইথড্র BDT 50',
     'select_bank': 'ব্যাংক নির্বাচন করুন',
     'branch_name': 'ব্রাঞ্চের নাম',
     'branch_name_hint': 'ব্রাঞ্চের নাম ঐচ্ছিক',
@@ -477,8 +471,7 @@ class AppText {
     'routing_number_hint': 'রাউটিং নম্বর ঐচ্ছিক',
     'withdraw_amount': 'উইথড্র পরিমাণ',
     'confirm_bank_transfer': 'ব্যাংক ট্রান্সফার নিশ্চিত করুন',
-    'bank_transfer_note':
-        'OTP ভেরিফাই করার পর ব্যালেন্স হোল্ড হবে এবং ট্রান্সফার অ্যাডমিন প্রসেসিংয়ের জন্য অপেক্ষা করবে।',
+    'bank_transfer_note': 'OTP ভেরিফাই করার পর ব্যালেন্স হোল্ড হবে এবং ট্রান্সফার অ্যাডমিন প্রসেসিংয়ের জন্য অপেক্ষা করবে।',
     'bank_transfer_submitted': 'ব্যাংক ট্রান্সফার রিকোয়েস্ট সাবমিট হয়েছে',
     'invalid_bank_account': 'সঠিক ব্যাংক অ্যাকাউন্ট নম্বর লিখুন',
     'min_bank_transfer': 'সর্বনিম্ন ব্যাংক ট্রান্সফার BDT 100',
@@ -499,8 +492,7 @@ class AppText {
     'otp_code': 'OTP কোড',
     'otp_hint': '৬ ডিজিটের OTP',
     'otp_sent_message': 'আপনার ইমেইলে কনফার্মেশন OTP পাঠানো হয়েছে।',
-    'recharge_note':
-        'OTP ভেরিফাই করার পর আপনার রিকোয়েস্ট অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করবে।',
+    'recharge_note': 'OTP ভেরিফাই করার পর আপনার রিকোয়েস্ট অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করবে।',
     'missing_recharge_email': 'রিচার্জের আগে আপনার ইমেইল আপডেট করুন।',
     'invalid_mobile_number': 'সঠিক ১১ ডিজিটের মোবাইল নম্বর লিখুন',
     'invalid_operator_number': 'সাপোর্টেড অপারেটর শনাক্ত করা যায়নি',
@@ -514,8 +506,7 @@ class AppText {
     'done': 'সম্পন্ন',
     'live_chat': 'লাইভ চ্যাট',
     'support_chat': 'সাপোর্ট\nচ্যাট',
-    'chat_header':
-        'সাপোর্টের সাথে লাইভ চ্যাট করুন। অ্যাপ খোলা থাকলে টাইপিং, seen ও unread স্ট্যাটাস সিঙ্ক থাকবে।',
+    'chat_header': 'সাপোর্টের সাথে লাইভ চ্যাট করুন। অ্যাপ খোলা থাকলে টাইপিং, seen ও unread স্ট্যাটাস সিঙ্ক থাকবে।',
     'chat_input_hint': 'আপনার মেসেজ লিখুন...',
     'chat_empty': 'এখনো কোনো মেসেজ নেই',
     'chat_empty_body': 'একটি মেসেজ পাঠান, সাপোর্ট টিম এখানেই রিপ্লাই করবে।',
@@ -532,6 +523,8 @@ class AppText {
     'exchange_empty': 'কোনো সক্রিয় এক্সচেঞ্জ রেট পাওয়া যায়নি',
     'delivery_time': 'ডেলিভারি সময়',
     'prayer_schedule': 'নামাজের সময়সূচি',
+    'add_money_video_title': 'কীভাবে অ্যাড মানি করবেন',
+    'add_money_video_subtitle': 'অ্যাড মানি করার আগে সম্পূর্ণ ভিডিও নির্দেশনাটি দেখুন।',
     'detecting_location': 'লোকেশন দেখা হচ্ছে...',
     'prayer_unavailable': 'নামাজের সময়সূচি এখন পাওয়া যাচ্ছে না।',
     'retry': 'আবার চেষ্টা',

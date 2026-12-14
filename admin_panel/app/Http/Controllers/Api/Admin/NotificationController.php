@@ -13,13 +13,23 @@ use Illuminate\Validation\Rule;
 
 class NotificationController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $search = trim((string) $request->query('search', ''));
+
         $users = User::query()
             ->where('is_admin', false)
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
             ->withCount(['firebaseDeviceTokens as active_device_tokens_count' => fn ($query) => $query->where('is_active', true)])
             ->orderBy('name')
-            ->limit(100)
+            ->limit($search === '' ? 100 : 50)
             ->get(['id', 'name', 'email', 'phone', 'status']);
 
         return response()->json([
@@ -48,13 +58,17 @@ class NotificationController extends Controller
             return response()->json(['message' => 'Please select a user.'], 422);
         }
 
-        $query = FirebaseDeviceToken::query()->where('is_active', true);
+        $query = FirebaseDeviceToken::query()
+            ->where('is_active', true)
+            ->whereHas('user', fn ($query) => $query
+                ->where('is_admin', false)
+                ->where('status', 'active'));
 
         if ($data['audience'] === 'user') {
             $query->where('user_id', $data['user_id']);
         }
 
-        $tokens = $query->pluck('token');
+        $tokens = $query->distinct()->pluck('token');
         $result = $messaging->sendToTokens($tokens, $data['title'], $data['body'], [
             'action_type' => $data['action_type'] ?? 'none',
             'action_value' => $data['action_value'] ?? '',

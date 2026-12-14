@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\BillPayment;
 use App\Services\TransactionStatusNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class BillPaymentController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -67,6 +70,12 @@ class BillPaymentController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (in_array($billPayment->status, ['rejected', 'failed'], true)) {
+            return response()->json([
+                'message' => 'Failed or rejected transactions cannot be changed.',
+            ], 409);
+        }
+
         $previousStatus = $billPayment->status;
         $data['charge'] = $data['charge'] ?? $billPayment->charge;
         $data['total_amount'] = (float) $data['amount'] + (float) $data['charge'];
@@ -108,6 +117,20 @@ class BillPaymentController extends Controller
             'message' => 'Bill payment updated successfully.',
             'bill_payment' => $fresh,
         ]);
+    }
+
+    public function destroy(BillPayment $billPayment): JsonResponse
+    {
+        $billPayment->delete();
+
+        return response()->json([
+            'message' => 'Bill payment deleted successfully.',
+        ]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, BillPayment::class, 'bill payments');
     }
 
     private function categories(): array

@@ -183,9 +183,11 @@ class ChatController extends Controller
     private function messagesPayload(ChatConversation $conversation): array
     {
         return $conversation->messages()
-            ->oldest()
+            ->latest()
             ->limit(100)
             ->get()
+            ->sortBy('created_at')
+            ->values()
             ->map(fn (ChatMessage $message): array => $this->messagePayload($message))
             ->all();
     }

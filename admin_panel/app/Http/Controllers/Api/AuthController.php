@@ -7,6 +7,7 @@ use App\Models\DeviceLoginLog;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Services\AccessBlockService;
+use App\Services\AdminEventNotificationService;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -195,7 +196,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function googleLogin(Request $request, AccessBlockService $accessBlockService): JsonResponse
+    public function googleLogin(Request $request, AccessBlockService $accessBlockService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $request->validate([
             'id_token' => ['required', 'string'],
@@ -241,6 +242,8 @@ class AuthController extends Controller
             ], 403);
         }
 
+        $created = false;
+
         if (! $user) {
             $user = User::query()->create([
                 'name' => $googleUser['name'],
@@ -257,6 +260,7 @@ class AuthController extends Controller
                 'last_seen_at' => now(),
                 'email_verified_at' => now(),
             ]);
+            $created = true;
         } else {
             $user->forceFill([
                 'google_id' => $user->google_id ?: $googleUser['google_id'],
@@ -268,6 +272,10 @@ class AuthController extends Controller
         }
 
         $this->logDeviceLogin($user, $request, $data, $accessBlockService);
+
+        if ($created) {
+            $adminNotifier->userRegistered($user, 'google');
+        }
 
         return response()->json([
             'message' => 'Google login successful.',

@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "mode": "round_robin",
+  "default_provider": "sokher_bazar",
+  "providers": [
+    {
+      "id": "sokher_bazar",
+      "enabled": true,
+      "credit_on_success": true
+    },
+    {
+      "id": "sohoj_bazar",
+      "enabled": true,
+      "domain": "https://sohojbazar.com",
+      "credit_on_success": false,
+      "skip_ecommerce_order": true
+    }
+  ]
+}

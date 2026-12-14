@@ -2,11 +2,8 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_apps/src/core/app_colors.dart';
-import 'package:flutter_apps/src/core/app_navigator.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 
@@ -44,13 +41,7 @@ class PushNotificationService {
       FirebaseMessaging.onMessage.listen((message) {
         final notification = message.notification;
         if (notification != null) {
-          SystemSound.play(SystemSoundType.alert);
-          HapticFeedback.mediumImpact();
           _showSystemNotification(
-            title: notification.title ?? 'Notification',
-            body: notification.body ?? '',
-          );
-          _showForegroundNotice(
             title: notification.title ?? 'Notification',
             body: notification.body ?? '',
           );
@@ -123,79 +114,6 @@ class PushNotificationService {
     if (Platform.isAndroid) return 'Android Device';
     if (Platform.isIOS) return 'iOS Device';
     return 'Unknown Device';
-  }
-
-  void _showForegroundNotice({
-    required String title,
-    required String body,
-  }) {
-    final context = AppNavigator.context;
-    if (context == null) return;
-
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.brand,
-          elevation: 0,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          duration: const Duration(seconds: 5),
-          content: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.notifications_active_rounded,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (body.trim().isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
   }
 
   Future<void> _showSystemNotification({

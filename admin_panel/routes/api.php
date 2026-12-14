@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AddMoneyController;
+use App\Http\Controllers\Api\Admin\AddMoneyTransactionController as AdminApiAddMoneyTransactionController;
 use App\Http\Controllers\Api\Admin\AuthController as AdminApiAuthController;
 use App\Http\Controllers\Api\Admin\BannerController as AdminApiBannerController;
 use App\Http\Controllers\Api\Admin\BankTransferController as AdminApiBankTransferController;
@@ -42,6 +44,7 @@ Route::get('/banners', [BannerController::class, 'index'])->name('api.banners.in
 Route::get('/banners/{banner}/image', [BannerController::class, 'image'])->name('api.banners.image');
 Route::get('/settings', [AppSettingController::class, 'show'])->name('api.settings.show');
 Route::get('/settings/home-popup-image', [AppSettingController::class, 'homePopupImage'])->name('api.settings.home-popup-image');
+Route::get('/settings/signup-video', [AppSettingController::class, 'signupVideo'])->name('api.settings.signup-video');
 Route::get('/profile', [AuthController::class, 'profile'])->name('api.profile');
 Route::post('/profile/update', [AuthController::class, 'updateProfile'])->name('api.profile.update');
 Route::post('/notification-token', [NotificationTokenController::class, 'store'])->name('api.notification-token.store');
@@ -52,6 +55,8 @@ Route::post('/register/verify-otp', [RegisteredUserController::class, 'verifyOtp
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('api.forgot-password');
 Route::post('/forgot-password/verify-otp', [AuthController::class, 'resetPasswordWithOtp'])->name('api.forgot-password.verify-otp');
 Route::post('/change-password', [AuthController::class, 'changePassword'])->name('api.change-password');
+Route::post('/complete', [AddMoneyController::class, 'complete'])->name('api.add-money.complete.legacy');
+Route::post('/add-money/complete', [AddMoneyController::class, 'complete'])->name('api.add-money.complete');
 Route::post('/mobile-recharge/request-otp', [MobileRechargeController::class, 'requestOtp'])->name('api.mobile-recharge.request-otp');
 Route::post('/mobile-recharge/confirm', [MobileRechargeController::class, 'confirm'])->name('api.mobile-recharge.confirm');
 Route::get('/mobile-recharges', [MobileRechargeController::class, 'index'])->name('api.mobile-recharge.index');
@@ -98,6 +103,7 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::get('/general-settings', [AdminApiGeneralSettingController::class, 'show'])->name('general-settings.show');
         Route::post('/general-settings', [AdminApiGeneralSettingController::class, 'update'])->name('general-settings.store');
         Route::put('/general-settings', [AdminApiGeneralSettingController::class, 'update'])->name('general-settings.update');
+        Route::delete('/banners/bulk-delete', [AdminApiBannerController::class, 'bulkDestroy'])->name('banners.bulk-destroy');
         Route::get('/banners', [AdminApiBannerController::class, 'index'])->name('banners.index');
         Route::post('/banners', [AdminApiBannerController::class, 'store'])->name('banners.store');
         Route::post('/banners/{banner}', [AdminApiBannerController::class, 'update'])->name('banners.update');
@@ -106,13 +112,23 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::post('/notifications/send', [AdminApiNotificationController::class, 'send'])->name('notifications.send');
         Route::get('/referrals', [AdminApiReferralController::class, 'index'])->name('referrals.index');
         Route::put('/referrals', [AdminApiReferralController::class, 'update'])->name('referrals.update');
+        Route::delete('/users/bulk-delete', [AdminApiUserController::class, 'bulkDestroy'])->name('users.bulk-destroy');
         Route::apiResource('users', AdminApiUserController::class);
-        Route::apiResource('recharges', AdminApiMobileRechargeController::class)->only(['index', 'show', 'update']);
-        Route::apiResource('bill-payments', AdminApiBillPaymentController::class)->only(['index', 'update']);
-        Route::apiResource('bank-transfers', AdminApiBankTransferController::class)->only(['index', 'update']);
-        Route::apiResource('wallet-withdrawals', AdminApiWalletWithdrawalController::class)->only(['index', 'update']);
+        Route::delete('/deposits/bulk-delete', [AdminApiAddMoneyTransactionController::class, 'bulkDestroy'])->name('deposits.bulk-destroy');
+        Route::apiResource('deposits', AdminApiAddMoneyTransactionController::class)->only(['index', 'destroy']);
+        Route::delete('/recharges/bulk-delete', [AdminApiMobileRechargeController::class, 'bulkDestroy'])->name('recharges.bulk-destroy');
+        Route::apiResource('recharges', AdminApiMobileRechargeController::class)->only(['index', 'show', 'update', 'destroy']);
+        Route::delete('/bill-payments/bulk-delete', [AdminApiBillPaymentController::class, 'bulkDestroy'])->name('bill-payments.bulk-destroy');
+        Route::apiResource('bill-payments', AdminApiBillPaymentController::class)->only(['index', 'update', 'destroy']);
+        Route::delete('/bank-transfers/bulk-delete', [AdminApiBankTransferController::class, 'bulkDestroy'])->name('bank-transfers.bulk-destroy');
+        Route::apiResource('bank-transfers', AdminApiBankTransferController::class)->only(['index', 'update', 'destroy']);
+        Route::delete('/wallet-withdrawals/bulk-delete', [AdminApiWalletWithdrawalController::class, 'bulkDestroy'])->name('wallet-withdrawals.bulk-destroy');
+        Route::apiResource('wallet-withdrawals', AdminApiWalletWithdrawalController::class)->only(['index', 'update', 'destroy']);
+        Route::delete('/drive-offers/bulk-delete', [AdminApiDriveOfferController::class, 'bulkDestroy'])->name('drive-offers.bulk-destroy');
         Route::apiResource('drive-offers', AdminApiDriveOfferController::class)->only(['index', 'store', 'update', 'destroy']);
-        Route::apiResource('drive-offer-orders', AdminApiDriveOfferOrderController::class)->only(['index', 'update']);
+        Route::delete('/drive-offer-orders/bulk-delete', [AdminApiDriveOfferOrderController::class, 'bulkDestroy'])->name('drive-offer-orders.bulk-destroy');
+        Route::apiResource('drive-offer-orders', AdminApiDriveOfferOrderController::class)->only(['index', 'update', 'destroy']);
+        Route::delete('/exchange-rates/bulk-delete', [AdminApiExchangeRateController::class, 'bulkDestroy'])->name('exchange-rates.bulk-destroy');
         Route::apiResource('exchange-rates', AdminApiExchangeRateController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/chats', [AdminApiChatController::class, 'index'])->name('chats.index');
         Route::get('/chats/{conversation}', [AdminApiChatController::class, 'show'])->name('chats.show');

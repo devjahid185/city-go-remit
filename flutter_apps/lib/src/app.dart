@@ -3,6 +3,7 @@ import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/core/app_navigator.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/auth/splash_page.dart';
+import 'package:flutter_apps/src/services/in_app_update_service.dart';
 
 class TrustRemitApp extends StatefulWidget {
   const TrustRemitApp({super.key});
@@ -16,6 +17,15 @@ class _TrustRemitAppState extends State<TrustRemitApp> {
   void initState() {
     super.initState();
     AppLanguageController.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      InAppUpdateService.instance.checkForUpdate();
+    });
+  }
+
+  @override
+  void dispose() {
+    InAppUpdateService.instance.dispose();
+    super.dispose();
   }
 
   @override

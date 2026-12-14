@@ -21,6 +21,17 @@ class AppColors {
   static const paper = Color(0xFFF7FBF9);
   static const surface = Color(0xFFFFFFFF);
 
+  // Compatibility aliases used by the finance flows merged from the latest
+  // backend/payment integration. They intentionally inherit this design system.
+  static const emerald = primary;
+  static const emeraldStrong = primaryDeep;
+  static const financePrimary = primary;
+  static const financePrimaryStrong = brandRaised;
+  static const financeBackground = paper;
+  static const financeSurfaceLow = primarySoft;
+  static const financeLine = line;
+  static const financeMuted = muted;
+
   static const success = Color(0xFF0F714D);
   static const successSoft = Color(0xFFE4F5ED);
   static const warning = Color(0xFF8F5B00);

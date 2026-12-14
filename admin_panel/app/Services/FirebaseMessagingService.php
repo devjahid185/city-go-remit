@@ -14,12 +14,13 @@ class FirebaseMessagingService
     {
         $success = 0;
         $failed = 0;
+        $uniqueTokens = collect($tokens)
+            ->filter(fn ($token) => is_string($token) && trim($token) !== '')
+            ->map(fn (string $token) => trim($token))
+            ->unique()
+            ->values();
 
-        foreach ($tokens as $token) {
-            if (! is_string($token) || trim($token) === '') {
-                continue;
-            }
-
+        foreach ($uniqueTokens as $token) {
             $sent = $this->sendToToken($token, $title, $body, $data);
             $sent ? $success++ : $failed++;
         }
@@ -32,6 +33,7 @@ class FirebaseMessagingService
         $tokens = FirebaseDeviceToken::query()
             ->where('user_id', $userId)
             ->where('is_active', true)
+            ->distinct()
             ->pluck('token');
 
         Log::info('Firebase send to user requested.', [
@@ -48,6 +50,7 @@ class FirebaseMessagingService
         $tokens = FirebaseDeviceToken::query()
             ->where('email', $email)
             ->where('is_active', true)
+            ->distinct()
             ->pluck('token');
 
         Log::info('Firebase send to email requested.', [
@@ -64,6 +67,7 @@ class FirebaseMessagingService
         $tokens = FirebaseDeviceToken::query()
             ->where('is_active', true)
             ->whereHas('user', fn ($query) => $query->where('is_admin', true))
+            ->distinct()
             ->pluck('token');
 
         Log::info('Firebase send to admins requested.', [

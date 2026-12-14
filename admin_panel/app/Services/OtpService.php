@@ -41,7 +41,6 @@ class OtpService
             Log::info('Transaction OTP issued.', [
                 'email' => $email,
                 'purpose' => $purpose,
-                'otp' => $code,
                 'mobile_number' => $payload['mobile_number'] ?? null,
                 'operator' => $payload['operator'] ?? null,
                 'category' => $payload['category'] ?? null,
@@ -56,18 +55,7 @@ class OtpService
             ]);
         }
 
-        Mail::send('emails.otp', [
-            'code' => $code,
-            'purpose' => $purpose,
-            'title' => $subject,
-            'expiresIn' => '10 minutes',
-            'heading' => $mail['heading'],
-            'intro' => $mail['intro'],
-            'accent' => $mail['accent'],
-            'badge' => $mail['badge'],
-            'details' => $mail['details'],
-            'footerNote' => $mail['footerNote'],
-        ], function ($message) use ($email, $subject): void {
+        Mail::raw($this->plainMessage($mail, $code), function ($message) use ($email, $subject): void {
             $message->to($email)->subject($subject);
         });
     }
@@ -211,6 +199,34 @@ class OtpService
         return collect($items)
             ->filter(fn ($value) => $value !== null && trim((string) $value) !== '')
             ->all();
+    }
+
+    private function plainMessage(array $mail, string $code): string
+    {
+        $lines = [
+            $mail['heading'],
+            '',
+            $mail['intro'],
+            '',
+            "Your OTP code is: {$code}",
+            'This code will expire in 10 minutes.',
+        ];
+
+        if (! empty($mail['details'])) {
+            $lines[] = '';
+            $lines[] = 'Request details:';
+
+            foreach ($mail['details'] as $label => $value) {
+                $lines[] = "{$label}: {$value}";
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = $mail['footerNote'];
+        $lines[] = '';
+        $lines[] = 'Trust Remit';
+
+        return implode("\n", $lines);
     }
 
     private function money(mixed $amount): ?string

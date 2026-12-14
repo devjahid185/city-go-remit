@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Admin\Concerns\BulkDeletesRecords;
 use App\Models\BankTransfer;
 use App\Services\TransactionStatusNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class BankTransferController extends Controller
 {
+    use BulkDeletesRecords;
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -64,6 +67,12 @@ class BankTransferController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (in_array($bankTransfer->status, ['rejected', 'failed'], true)) {
+            return response()->json([
+                'message' => 'Failed or rejected transactions cannot be changed.',
+            ], 409);
+        }
+
         $previousStatus = $bankTransfer->status;
         $data['charge'] = $data['charge'] ?? $bankTransfer->charge;
         $data['total_amount'] = (float) $data['amount'] + (float) $data['charge'];
@@ -92,6 +101,20 @@ class BankTransferController extends Controller
             'message' => 'Bank transfer updated successfully.',
             'bank_transfer' => $fresh,
         ]);
+    }
+
+    public function destroy(BankTransfer $bankTransfer): JsonResponse
+    {
+        $bankTransfer->delete();
+
+        return response()->json([
+            'message' => 'Bank transfer deleted successfully.',
+        ]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        return $this->bulkDelete($request, BankTransfer::class, 'bank transfers');
     }
 
     private function statuses(): array

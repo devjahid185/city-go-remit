@@ -17,6 +17,7 @@ class ExchangeRate extends Model
         'currency_name',
         'bdt_rate',
         'service_fee',
+        'incentive_amount',
         'delivery_time',
         'note',
         'is_active',
@@ -26,6 +27,7 @@ class ExchangeRate extends Model
     protected $casts = [
         'bdt_rate' => 'decimal:4',
         'service_fee' => 'decimal:2',
+        'incentive_amount' => 'decimal:4',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];

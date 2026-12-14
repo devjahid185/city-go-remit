@@ -45,5 +45,20 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>FacebookAppID</key>
+	<string>YOUR_META_APP_ID</string>
+	<key>FacebookClientToken</key>
+	<string>YOUR_META_CLIENT_TOKEN</string>
+	<key>FacebookDisplayName</key>
+	<string>TrustRemit</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fbYOUR_META_APP_ID</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

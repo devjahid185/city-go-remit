@@ -91,6 +91,36 @@ class UserController extends Controller
         return response()->json(['message' => 'User deleted successfully.']);
     }
 
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        $currentUserId = $request->user()?->id;
+        $ids = collect($data['ids'])
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->reject(fn (int $id): bool => $currentUserId !== null && $id === $currentUserId)
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return response()->json([
+                'message' => 'You cannot delete your own account.',
+            ], 422);
+        }
+
+        $deleted = User::query()
+            ->whereIn('id', $ids)
+            ->delete();
+
+        return response()->json([
+            'message' => $deleted.' users deleted successfully.',
+            'deleted' => $deleted,
+        ]);
+    }
+
     private function validatedData(Request $request, ?User $user = null): array
     {
         $passwordRules = $user

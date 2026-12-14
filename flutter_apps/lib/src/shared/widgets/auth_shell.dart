@@ -33,8 +33,7 @@ class AuthShell extends StatelessWidget {
               SliverToBoxAdapter(
                 child: _Masthead(title: title, subtitle: subtitle),
               ),
-              SliverFillRemaining(
-                hasScrollBody: false,
+              SliverToBoxAdapter(
                 child: Container(
                   decoration: const BoxDecoration(
                     color: AppColors.surface,

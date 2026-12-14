@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BankTransfer;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\AdminEventNotificationService;
 use App\Services\AppServiceSettings;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ class BankTransferController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, OtpService $otpService): JsonResponse
+    public function confirm(Request $request, OtpService $otpService, AdminEventNotificationService $adminNotifier): JsonResponse
     {
         $data = $this->validatedTransferData($request);
         $otpData = $request->validate(['otp' => ['required', 'digits:6']]);
@@ -105,6 +106,13 @@ class BankTransferController extends Controller
         });
 
         OtpVerification::query()->whereKey($verification->id)->delete();
+
+        $adminNotifier->transactionCreated(
+            'Bank Transfer',
+            $transfer,
+            (float) $transfer->total_amount,
+            "{$transfer->email} requested {$transfer->bank_name} bank transfer. Amount BDT ".number_format((float) $transfer->total_amount, 2).'.',
+        );
 
         return response()->json([
             'message' => 'Bank transfer request submitted successfully and is waiting for admin processing.',

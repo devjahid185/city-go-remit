@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
@@ -8,7 +9,9 @@ import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class FinanceHistoryTab extends StatefulWidget {
-  const FinanceHistoryTab({super.key});
+  const FinanceHistoryTab({this.refreshSignal, super.key});
+
+  final ValueListenable<int>? refreshSignal;
 
   @override
   State<FinanceHistoryTab> createState() => _FinanceHistoryTabState();
@@ -25,6 +28,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
     'total': 0,
     'in': 0,
     'out': 0,
+    'add_money': 0,
     'recharge': 0,
     'bank_transfer': 0,
     'wallet_withdrawal': 0,
@@ -36,6 +40,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
     _HistoryFilter('all', Icons.history_rounded),
     _HistoryFilter('in', Icons.call_received_rounded),
     _HistoryFilter('out', Icons.call_made_rounded),
+    _HistoryFilter('add_money', Icons.add_card_rounded),
     _HistoryFilter('recharge', Icons.phone_iphone_rounded),
     _HistoryFilter('bank_transfer', Icons.account_balance_rounded),
     _HistoryFilter('wallet_withdrawal', Icons.account_balance_wallet_rounded),
@@ -47,11 +52,21 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
   void initState() {
     super.initState();
     _search.addListener(() => setState(() {}));
+    widget.refreshSignal?.addListener(_loadHistory);
     _loadHistory();
   }
 
   @override
+  void didUpdateWidget(covariant FinanceHistoryTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshSignal == widget.refreshSignal) return;
+    oldWidget.refreshSignal?.removeListener(_loadHistory);
+    widget.refreshSignal?.addListener(_loadHistory);
+  }
+
+  @override
   void dispose() {
+    widget.refreshSignal?.removeListener(_loadHistory);
     _search.dispose();
     super.dispose();
   }
@@ -99,6 +114,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
         'total': _asInt(summary['total']),
         'in': _asInt(summary['in']),
         'out': _asInt(summary['out']),
+        'add_money': _asInt(summary['add_money']),
         'recharge': _asInt(summary['recharge']),
         'bank_transfer': _asInt(summary['bank_transfer']),
         'wallet_withdrawal': _asInt(summary['wallet_withdrawal']),
@@ -123,6 +139,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
       'all' => true,
       'in' => item.direction == 'in',
       'out' => item.direction == 'out',
+      'add_money' => item.category == 'add_money',
       'recharge' => item.category == 'recharge',
       'bank_transfer' => item.category == 'bank_transfer',
       'wallet_withdrawal' => item.category == 'wallet_withdrawal',
@@ -570,6 +587,7 @@ class _HistoryTile extends StatelessWidget {
 
   IconData _icon() {
     return switch (item.category) {
+      'add_money' => Icons.add_card_rounded,
       'recharge' => Icons.phone_iphone_rounded,
       'bank_transfer' => Icons.account_balance_rounded,
       'wallet_withdrawal' => Icons.account_balance_wallet_rounded,
