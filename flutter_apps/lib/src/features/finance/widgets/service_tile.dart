@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 
+/// One service in a grid: icon over a two-line label, left aligned.
 class ServiceTile extends StatelessWidget {
   const ServiceTile({
     required this.icon,
@@ -15,42 +18,41 @@ class ServiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AppColors.financeLine),
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Icon(icon, color: AppColors.financePrimary, size: 25),
+    return Reveal(
+      child: Pressable(
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+            side: const BorderSide(color: AppColors.line),
           ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF191C1E),
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              height: 1.08,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PopIn(child: Icon(icon, color: AppColors.primary, size: 28)),
+                  const SizedBox(height: 14),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 
 class FinanceBottomNav extends StatelessWidget {
   const FinanceBottomNav({
@@ -21,34 +23,26 @@ class FinanceBottomNav extends StatelessWidget {
       (Icons.settings_rounded, AppText.t('settings')),
     ];
 
-    return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.financeLine),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .05),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var index = 0; index < items.length; index++)
-              Expanded(
-                child: _NavItem(
-                  icon: items[index].$1,
-                  label: items[index].$2,
-                  selected: index == currentIndex,
-                  onTap: () => onTap(index),
+    return Material(
+      color: AppColors.surface,
+      shape: const Border(top: BorderSide(color: AppColors.line)),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Row(
+            children: [
+              for (var index = 0; index < items.length; index++)
+                Expanded(
+                  child: _NavItem(
+                    icon: items[index].$1,
+                    label: items[index].$2,
+                    selected: index == currentIndex,
+                    onTap: () => onTap(index),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -70,36 +64,46 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        height: 52,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.financePrimary : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: selected ? Colors.white : AppColors.financeMuted,
-              size: 22,
+    final color = selected ? Colors.white : AppColors.muted;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Pressable(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            height: 54,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.control),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.financeMuted,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.2 : 1,
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.elasticOut,
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

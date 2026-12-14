@@ -54,10 +54,11 @@ class _ForgotPageState extends State<ForgotPage> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      title: 'Recover Access',
-      subtitle: 'Enter your registered email to receive a secure OTP.',
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      title: 'Forgot password?',
+      subtitle:
+          'Enter your registered email and we will send you a secure verification code.',
+      footer: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text(
             'Remembered password? ',
@@ -71,8 +72,8 @@ class _ForgotPageState extends State<ForgotPage> {
             child: const Text(
               'Back to login',
               style: TextStyle(
-                color: AppColors.financePrimary,
-                fontWeight: FontWeight.w500,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -88,6 +89,7 @@ class _ForgotPageState extends State<ForgotPage> {
                 controller: _email,
                 label: 'Email Address',
                 hint: 'you@example.com',
+                prefixIcon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 validator: requiredEmail,
                 textInputAction: TextInputAction.done,

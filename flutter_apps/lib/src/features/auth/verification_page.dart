@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'dart:typed_data';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
+import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/features/auth/congratulations_page.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
@@ -45,11 +47,6 @@ class VerificationPage extends StatefulWidget {
 
 class _VerificationPageState extends State<VerificationPage> {
   final _api = AuthApi();
-
-  // Premium Fintech Colors (Consistent with the app)
-  static const Color _bgColor = Color(0xFFF8FAFC);
-  static const Color _primaryColor = Color(0xFF00503A);
-  static const Color _textColor = Color(0xFF0F172A);
 
   @override
   void initState() {
@@ -98,93 +95,89 @@ class _VerificationPageState extends State<VerificationPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgColor,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12), // Geometric border
-                  border: Border.all(color: Colors.grey.shade200, width: 1.5),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Secure Loading Indicator Container
-                    Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F3EF), // Light brand color
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3.5, // Thinner, modern stroke
-                          color: _primaryColor, // Solid brand color
-                        ),
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 32),
-                    
-                    // Trust-inspiring Header
-                    const Text(
-                      'Verifying Information',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: _textColor,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: -0.5,
-                        height: 1.2,
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 12),
-                    
-                    // Clear, professional subtitle
-                    Text(
-                      'Please wait while we securely review your identity details. This may take a few moments.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 15,
-                        height: 1.5,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 32),
-
-                    // Encrypted Connection Badge
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.brand,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Expanded(
+              child: SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20, 24, 20, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: Colors.grey.shade500),
-                        const SizedBox(width: 6),
+                        AppIconBox(
+                          icon: Icons.manage_search_rounded,
+                          color: AppColors.primary,
+                          iconColor: Colors.white,
+                          size: 64,
+                        ),
+                        SizedBox(height: 28),
                         Text(
-                          '256-bit Secure Connection',
+                          'Verifying Information',
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade500,
+                            color: Colors.white,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                        SizedBox(height: 14),
+                        Text(
+                          'Please wait while we securely review your identity details. This may take a few moments.',
+                          style: TextStyle(
+                            color: AppColors.onBrandMuted,
+                            fontSize: 16,
+                            height: 1.45,
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+            const LinearProgressIndicator(
+              minHeight: 6,
+              color: AppColors.primary,
+              backgroundColor: AppColors.brandRaised,
+            ),
+            Container(
+              color: AppColors.surface,
+              child: const SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, 20, 20, 24),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: AppColors.brand,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '256-bit Secure Connection',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

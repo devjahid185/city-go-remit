@@ -8,10 +8,9 @@ import 'package:flutter_apps/src/features/finance/pages/exchange_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/mobile_recharge_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/notification_center_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/wallet_withdrawal_page.dart';
-import 'package:flutter_apps/src/features/finance/widgets/finance_top_bar.dart';
-import 'package:flutter_apps/src/features/finance/widgets/service_tile.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/link_launcher.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class FinanceServicesTab extends StatefulWidget {
   const FinanceServicesTab({super.key});
@@ -48,7 +47,11 @@ class _FinanceServicesTabState extends State<FinanceServicesTab> {
     if (opened || !mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppText.t('social_link_unavailable').replaceFirst(':name', label))),
+      SnackBar(
+        content: Text(
+          AppText.t('social_link_unavailable').replaceFirst(':name', label),
+        ),
+      ),
     );
   }
 
@@ -59,49 +62,49 @@ class _FinanceServicesTabState extends State<FinanceServicesTab> {
         key: 'mobile_recharge',
         icon: Icons.phone_iphone_rounded,
         label: AppText.t('mobile_recharge'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MobileRechargePage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const MobileRechargePage())),
       ),
       _ServiceItem(
         key: 'drive_offer',
         icon: Icons.wifi_tethering_rounded,
         label: AppText.t('drive_offer'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const DriveOfferPage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const DriveOfferPage())),
       ),
       _ServiceItem(
         key: 'bill_payment',
         icon: Icons.receipt_long_rounded,
         label: AppText.t('bill_payment'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const BillPaymentPage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const BillPaymentPage())),
       ),
       _ServiceItem(
         key: 'bank_transfer',
         icon: Icons.account_balance_rounded,
         label: AppText.t('bank_transfer'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const BankTransferPage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const BankTransferPage())),
       ),
       _ServiceItem(
         key: 'wallet_withdrawal',
         icon: Icons.account_balance_wallet_rounded,
         label: AppText.t('wallet_withdrawal'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const WalletWithdrawalPage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const WalletWithdrawalPage())),
       ),
       _ServiceItem(
         key: 'exchange',
         icon: Icons.currency_exchange_rounded,
         label: AppText.t('exchange'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ExchangePage()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const ExchangePage())),
       ),
       _ServiceItem(
         key: 'youtube',
@@ -117,56 +120,41 @@ class _FinanceServicesTabState extends State<FinanceServicesTab> {
       ),
     ].where((service) => _serviceEnabled(service.key)).toList();
 
-    return ListView(
-      padding: EdgeInsets.zero,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: const BoxDecoration(
-            color: AppColors.financePrimary,
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(10)),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: FinanceTopBar(
-              title: AppText.t('services'),
-              showMenu: true,
-              onNotificationTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const NotificationCenterPage()),
-              ),
+        AppPageHeader(
+          title: 'Services',
+          subtitle: 'Everything you need for transfers and payments',
+          showBack: false,
+          trailing: AppHeaderButton(
+            icon: Icons.notifications_none_rounded,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationCenterPage()),
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 26, 20, 14),
-          child: Text(
-            AppText.t('all_services'),
-            style: const TextStyle(
-              color: AppColors.financeMuted,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 20,
-            crossAxisSpacing: 12,
-            childAspectRatio: .76,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
-              for (var index = 0; index < services.length; index++)
-                ServiceTile(
-                  icon: services[index].icon,
-                  label: services[index].label,
-                  onTap: services[index].onTap,
+              AppSectionTitle(AppText.t('all_services')),
+              const SizedBox(height: 12),
+              if (services.isNotEmpty)
+                AppPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < services.length; i++) ...[
+                        if (i > 0) const Divider(indent: 70),
+                        _ServiceRow(service: services[i]),
+                      ],
+                    ],
+                  ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 120),
       ],
     );
   }
@@ -177,6 +165,43 @@ class _FinanceServicesTabState extends State<FinanceServicesTab> {
       return item['enabled'] != false;
     }
     return true;
+  }
+}
+
+class _ServiceRow extends StatelessWidget {
+  const _ServiceRow({required this.service});
+
+  final _ServiceItem service;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: service.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            AppIconBox(icon: service.icon, size: 42),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                service.label.replaceAll('\n', ' '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
+          ],
+        ),
+      ),
+    );
   }
 }
 

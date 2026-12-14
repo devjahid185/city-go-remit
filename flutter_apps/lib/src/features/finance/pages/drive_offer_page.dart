@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/widgets/app_button.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 import 'package:flutter_apps/src/shared/widgets/app_text_field.dart';
 
 class DriveOfferPage extends StatefulWidget {
@@ -72,7 +75,9 @@ class _DriveOfferPageState extends State<DriveOfferPage>
       _session = session;
       _loading = false;
       _offers = result.ok
-          ? List<Map<String, dynamic>>.from(result.data['offers'] as List? ?? [])
+          ? List<Map<String, dynamic>>.from(
+              result.data['offers'] as List? ?? [],
+            )
           : [];
     });
     if (!result.ok) showAppMessage(context, result.message);
@@ -139,7 +144,9 @@ class _DriveOfferPageState extends State<DriveOfferPage>
 
     await _refreshSessionBalance();
     if (!mounted) return;
-    _showSuccess(result.data['drive_offer_order'] as Map<String, dynamic>? ?? {});
+    _showSuccess(
+      result.data['drive_offer_order'] as Map<String, dynamic>? ?? {},
+    );
   }
 
   Future<void> _refreshSessionBalance() async {
@@ -170,71 +177,66 @@ class _DriveOfferPageState extends State<DriveOfferPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-        title: Text(
-          AppText.t('drive_offer_title'),
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(54),
-          child: Container(
-            height: 44,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AppColors.financeLine),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: TabBar(
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppPageHeader(
+            title: AppText.t('drive_offer_title'),
+            bottom: TabBar(
               controller: _tabController,
               isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              padding: EdgeInsets.zero,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 14),
               dividerColor: Colors.transparent,
               labelColor: Colors.white,
-              unselectedLabelColor: AppColors.financeMuted,
+              unselectedLabelColor: AppColors.onBrandMuted,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: AppColors.financePrimary,
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppRadius.control),
               ),
-              labelStyle: const TextStyle(fontWeight: FontWeight.w500),
+              splashBorderRadius: BorderRadius.circular(AppRadius.control),
+              labelStyle: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               tabs: [
                 for (final operator in _operators)
-                  Tab(height: 38, text: operator),
+                  Tab(height: 44, text: operator),
               ],
             ),
           ),
-        ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                for (final operator in _operators)
-                  _OfferOperatorView(
-                    operatorName: operator,
-                    offers: _offers
-                        .where((offer) => offer['operator'] == operator)
-                        .toList(),
-                    selectedOffer: _selectedOffer,
-                    phone: _phone,
-                    otp: _otp,
-                    otpSent: _otpSent,
-                    submitting: _submitting,
-                    numberOperator: _numberOperator,
-                    onSelectOffer: (offer) => setState(() {
-                      _selectedOffer = offer;
-                      _otpSent = false;
-                      _otp.clear();
-                    }),
-                    onSubmit: _submit,
+          Expanded(
+            child: _loading
+                ? const Center(child: AppLoader())
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      for (final operator in _operators)
+                        _OfferOperatorView(
+                          operatorName: operator,
+                          offers: _offers
+                              .where((offer) => offer['operator'] == operator)
+                              .toList(),
+                          selectedOffer: _selectedOffer,
+                          phone: _phone,
+                          otp: _otp,
+                          otpSent: _otpSent,
+                          submitting: _submitting,
+                          numberOperator: _numberOperator,
+                          onSelectOffer: (offer) => setState(() {
+                            _selectedOffer = offer;
+                            _otpSent = false;
+                            _otp.clear();
+                          }),
+                          onSubmit: _submit,
+                        ),
+                    ],
                   ),
-              ],
-            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -283,55 +285,58 @@ class _OfferOperatorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasSelectedOffer = selectedOffer?['operator'] == operatorName;
-    final numberMismatch = phone.text.trim().isNotEmpty &&
+    final numberMismatch =
+        phone.text.trim().isNotEmpty &&
         numberOperator != null &&
         numberOperator != operatorName;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         Row(
           children: [
-            Text(
-              operatorName,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: 22,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.financeSurfaceLow,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.financeLine),
-              ),
+            Expanded(
               child: Text(
-                '${offers.length} ${AppText.t('offers')}',
+                operatorName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: AppColors.financeMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
+            const SizedBox(width: 10),
+            AppStatusTag(
+              label: '${offers.length} ${AppText.t('offers')}',
+              color: AppColors.line,
+              textColor: AppColors.ink,
+            ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (offers.isEmpty)
           const _EmptyOffer()
         else
-          ...offers.map(
-            (offer) => _OfferCard(
-              offer: offer,
-              selected: selectedOffer?['id'] == offer['id'],
-              onTap: () => onSelectOffer(offer),
+          AppPanel(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < offers.length; index++) ...[
+                  if (index > 0) const Divider(),
+                  _OfferCard(
+                    offer: offers[index],
+                    selected: selectedOffer?['id'] == offers[index]['id'],
+                    onTap: () => onSelectOffer(offers[index]),
+                  ),
+                ],
+              ],
             ),
           ),
         if (hasSelectedOffer) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _SelectedOfferForm(
             offer: selectedOffer!,
             phone: phone,
@@ -371,30 +376,18 @@ class _SelectedOfferForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.financeLine),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return AppPanel(
+      borderColor: AppColors.brand,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.sim_card_rounded, color: AppColors.financePrimary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  AppText.t('number_after_offer'),
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            AppText.t('number_after_offer'),
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 14),
           AppTextField(
@@ -452,24 +445,31 @@ class _NumberOperatorStatus extends StatelessWidget {
     final text = numberOperator == null
         ? AppText.t('operator_waiting')
         : mismatch
-            ? AppText.t('offer_operator_mismatch')
-            : '$numberOperator ${AppText.t('number_matched')}';
+        ? AppText.t('offer_operator_mismatch')
+        : '$numberOperator ${AppText.t('number_matched')}';
+
+    final color = ready
+        ? AppColors.success
+        : mismatch
+        ? AppColors.warning
+        : AppColors.muted;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: ready ? const Color(0xFFEFFAF4) : AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: ready ? const Color(0xFFB9E7CD) : AppColors.financeLine,
-        ),
+        color: ready
+            ? AppColors.successSoft
+            : mismatch
+            ? AppColors.warningSoft
+            : AppColors.paper,
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             ready ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-            color: ready ? const Color(0xFF18884F) : AppColors.financeMuted,
+            color: color,
             size: 19,
           ),
           const SizedBox(width: 10),
@@ -477,8 +477,8 @@ class _NumberOperatorStatus extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                color: ready ? const Color(0xFF16603B) : AppColors.financeMuted,
-                fontWeight: FontWeight.w500,
+                color: color,
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -502,75 +502,61 @@ class _OfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = num.tryParse(offer['total_amount']?.toString() ?? '') ??
+    final total =
+        num.tryParse(offer['total_amount']?.toString() ?? '') ??
         num.tryParse(offer['price']?.toString() ?? '') ??
         0;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    return Material(
+      color: selected ? AppColors.primarySoft : AppColors.surface,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFFFFF4F4) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? AppColors.financePrimary : AppColors.financeLine,
-            ),
-          ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F6F8),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.public_rounded, color: AppColors.ink),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
                       offer['title']?.toString() ?? '-',
                       style: const TextStyle(
                         color: AppColors.ink,
                         fontSize: 15,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${offer['data_amount'] ?? '-'} · ${offer['validity'] ?? '-'}',
-                      style: const TextStyle(color: AppColors.financeMuted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '৳${total.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w500,
-                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(width: 10),
                   Icon(
                     selected
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: selected ? AppColors.financePrimary : AppColors.financeMuted,
-                    size: 19,
+                    color: selected ? AppColors.primary : AppColors.hint,
+                    size: 21,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${offer['data_amount'] ?? '-'} · ${offer['validity'] ?? '-'}',
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '৳${total.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -587,17 +573,9 @@ class _EmptyOffer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Text(
-        AppText.t('no_drive_offers'),
-        style: const TextStyle(color: AppColors.financeMuted, height: 1.4),
-      ),
+    return AppEmptyState(
+      icon: Icons.sim_card_alert_rounded,
+      title: AppText.t('no_drive_offers'),
     );
   }
 }
@@ -610,68 +588,115 @@ class _DriveOfferSuccessSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 44,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.financeLine,
-              borderRadius: BorderRadius.circular(99),
-            ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const AppPulseIcon(
+                    icon: Icons.check_circle_rounded,
+                    color: AppColors.successSoft,
+                    iconColor: AppColors.success,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      AppText.t('drive_offer_submitted'),
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TicketCard(
+                color: AppColors.paper,
+                behind: AppColors.surface,
+                perforation: AppColors.hint,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                top: _SuccessRow(
+                  label: AppText.t('amount'),
+                  value: '৳${order['total_amount'] ?? '-'}',
+                  large: true,
+                ),
+                stub: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SuccessRow(
+                      label: AppText.t('transaction_id'),
+                      value: order['transaction_id']?.toString() ?? '-',
+                    ),
+                    _SuccessRow(
+                      label: AppText.t('operator'),
+                      value: order['operator']?.toString() ?? '-',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppButton(
+                label: AppText.t('done'),
+                icon: Icons.done_rounded,
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 22),
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF18884F), size: 54),
-          const SizedBox(height: 12),
-          Text(
-            AppText.t('drive_offer_submitted'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _SuccessRow(label: AppText.t('transaction_id'), value: order['transaction_id']?.toString() ?? '-'),
-          _SuccessRow(label: AppText.t('operator'), value: order['operator']?.toString() ?? '-'),
-          _SuccessRow(label: AppText.t('amount'), value: '৳${order['total_amount'] ?? '-'}'),
-          const SizedBox(height: 20),
-          AppButton(
-            label: AppText.t('done'),
-            icon: Icons.done_rounded,
-            onPressed: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).pop();
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _SuccessRow extends StatelessWidget {
-  const _SuccessRow({required this.label, required this.value});
+  const _SuccessRow({
+    required this.label,
+    required this.value,
+    this.large = false,
+  });
 
   final String label;
   final String value;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.financeMuted)),
-          const Spacer(),
-          Text(value, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w500)),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: large ? 28 : 15,
+              fontWeight: large ? FontWeight.w700 : FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/auth/account_blocked_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/finance_history_tab.dart';
 import 'package:flutter_apps/src/features/finance/pages/finance_home_tab.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_apps/src/features/finance/pages/finance_settings_tab.dar
 import 'package:flutter_apps/src/features/finance/widgets/finance_bottom_nav.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({required this.name, super.key});
@@ -96,7 +99,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final title = settings['home_popup_title']?.toString().trim() ?? '';
     final body = settings['home_popup_body']?.toString().trim() ?? '';
-    final buttonText = settings['home_popup_button_text']?.toString().trim() ?? '';
+    final buttonText =
+        settings['home_popup_button_text']?.toString().trim() ?? '';
     final imageUrl = settings['home_popup_image_url']?.toString().trim() ?? '';
 
     if (title.isEmpty && body.isEmpty && imageUrl.isEmpty) return;
@@ -131,7 +135,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _verifyAccountAccess() async {
     final store = const SessionStore();
     final session = await store.load();
-    if (!mounted || !session.loggedIn || session.userEmail.trim().isEmpty) return;
+    if (!mounted || !session.loggedIn || session.userEmail.trim().isEmpty) {
+      return;
+    }
 
     final result = await _api.profile(email: session.userEmail);
     if (!mounted || result.ok || result.data['account_banned'] != true) return;
@@ -161,21 +167,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      extendBody: true,
-      body: SafeArea(
-        bottom: false,
-        child: PageView(
+    // Every tab opens with a slate header, so status bar icons stay light.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.paper,
+        extendBody: false,
+        body: PageView(
           controller: _pageController,
           onPageChanged: (index) => setState(() => _currentIndex = index),
           allowImplicitScrolling: false,
           children: _pages,
         ),
-      ),
-      bottomNavigationBar: FinanceBottomNav(
-        currentIndex: _currentIndex,
-        onTap: _changePage,
+        bottomNavigationBar: FinanceBottomNav(
+          currentIndex: _currentIndex,
+          onTap: _changePage,
+        ),
       ),
     );
   }
@@ -197,27 +204,28 @@ class _HomePopupDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 22),
-      backgroundColor: Colors.transparent,
-      child: Container(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 430),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.financeLine),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .16),
-              blurRadius: 24,
-              offset: const Offset(0, 14),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Container(
+                color: AppColors.brand,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+              ),
               if (imageUrl.isNotEmpty)
                 AspectRatio(
                   aspectRatio: 16 / 7,
@@ -231,48 +239,25 @@ class _HomePopupDialog extends StatelessWidget {
               else
                 const _PopupImageFallback(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
                     if (body.isNotEmpty) ...[
-                      const SizedBox(height: 9),
                       Text(
                         body,
-                        textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: AppColors.financeMuted,
+                          color: AppColors.muted,
+                          fontSize: 14.5,
                           height: 1.45,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
+                      const SizedBox(height: 20),
                     ],
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.financePrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          buttonText,
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(buttonText, textAlign: TextAlign.center),
                     ),
                   ],
                 ),
@@ -291,17 +276,15 @@ class _PopupImageFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 150,
+      height: 112,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.financePrimary.withValues(alpha: .08),
-      ),
-      child: const Center(
-        child: Icon(
-          Icons.campaign_rounded,
-          color: AppColors.financePrimary,
-          size: 46,
-        ),
+      color: AppColors.primarySoft,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      child: const Icon(
+        Icons.campaign_rounded,
+        color: AppColors.primary,
+        size: 52,
       ),
     );
   }
@@ -342,13 +325,13 @@ class _SwipeCoachmark extends StatelessWidget {
           Positioned.fill(
             child: GestureDetector(
               onTap: onClose,
-              child: Container(color: Colors.black.withValues(alpha: .42)),
+              child: Container(color: AppColors.brand.withValues(alpha: .72)),
             ),
           ),
           Positioned(
-            left: 24,
-            right: 24,
-            top: MediaQuery.of(context).size.height * .28,
+            left: 0,
+            right: 0,
+            bottom: 0,
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 18, end: 0),
               duration: const Duration(milliseconds: 360),
@@ -359,29 +342,7 @@ class _SwipeCoachmark extends StatelessWidget {
                   child: child,
                 );
               },
-              child: Column(
-                children: [
-                  const _SwipePreviewCard(),
-                  const SizedBox(height: 16),
-                  _CoachmarkCard(onClose: onClose),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 24,
-            child: SafeArea(
-              top: false,
-              child: TextButton(
-                onPressed: onClose,
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                child: const Text(
-                  'Skip tip',
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-              ),
+              child: _CoachmarkCard(onClose: onClose),
             ),
           ),
         ],
@@ -396,54 +357,41 @@ class _SwipePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 92,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.financeLine),
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
-      child: Row(
+      child: const Row(
         children: [
-          const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.financePrimary,
-            size: 32,
-          ),
+          Icon(Icons.chevron_left_rounded, color: AppColors.primary, size: 30),
           Expanded(
-            child: Container(
-              height: 54,
-              decoration: BoxDecoration(
-                color: AppColors.financePrimary.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.swipe_rounded, color: AppColors.financePrimary),
-                  SizedBox(width: 8),
-                  Text(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.swipe_rounded, color: AppColors.ink),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
                     'Swipe pages',
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppColors.financePrimary,
-                      fontWeight: FontWeight.w500,
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.financePrimary,
-            size: 32,
-          ),
+          Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 30),
         ],
       ),
     );
   }
 }
 
+/// Bottom sheet style tip with the skip and confirm actions side by side.
 class _CoachmarkCard extends StatelessWidget {
   const _CoachmarkCard({required this.onClose});
 
@@ -451,80 +399,70 @@ class _CoachmarkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.financeLine),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .12),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+    return Material(
+      color: AppColors.surface,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppRadius.sheet),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.financePrimary.withValues(alpha: .09),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.touch_app_rounded,
-                  color: AppColors.financePrimary,
+              const Row(
+                children: [
+                  AppIconBox(icon: Icons.touch_app_rounded),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Quick Navigation Tip',
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Swipe left or right anywhere on the page to move between Home, Services, History and Settings.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                  height: 1.45,
                 ),
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text(
-                  'Quick Navigation Tip',
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+              const SizedBox(height: 14),
+              const _SwipePreviewCard(),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: onClose,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.muted,
+                      ),
+                      child: const Text('Skip tip'),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: onClose,
+                      child: const Text('Got it'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Swipe left or right anywhere on the page to move between Home, Services, History and Settings.',
-            style: TextStyle(
-              color: AppColors.financeMuted,
-              fontSize: 14,
-              height: 1.45,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: onClose,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.financePrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text(
-                'Got it',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

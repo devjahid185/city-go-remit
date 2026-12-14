@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 
+/// Auth layout: slate masthead with the logo and page title, form sheet below.
 class AuthShell extends StatelessWidget {
   const AuthShell({
     required this.title,
@@ -17,184 +21,136 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            right: -80,
-            child: _GlowOrb(
-              size: 210,
-              color: AppColors.financePrimaryStrong.withValues(alpha: .12),
-            ),
-          ),
-          Positioned(
-            bottom: -110,
-            left: -90,
-            child: _GlowOrb(
-              size: 240,
-              color: AppColors.financePrimary.withValues(alpha: .10),
-            ),
-          ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 430),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.brand,
+        body: SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: _Masthead(title: title, subtitle: subtitle),
+              ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(AppRadius.sheet),
+                    ),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    28,
+                    24,
+                    28 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Reveal(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _BrandHeader(title: title, subtitle: subtitle),
-                            const SizedBox(height: 24),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: .92),
-                                border: Border.all(color: AppColors.financeLine),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.ink.withValues(alpha: .08),
-                                    blurRadius: 28,
-                                    offset: const Offset(0, 18),
-                                  ),
-                                ],
-                              ),
-                              padding: const EdgeInsets.all(22),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: children,
-                              ),
-                            ),
+                            ...children,
                             if (footer != null) ...[
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 24),
                               footer!,
                             ],
-                            const SizedBox(height: 20),
-                            const _SecurityBadge(),
                           ],
                         ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _BrandHeader extends StatelessWidget {
-  const _BrandHeader({required this.title, required this.subtitle});
+class _Masthead extends StatelessWidget {
+  const _Masthead({required this.title, required this.subtitle});
 
   final String title;
   final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.financePrimary.withValues(alpha: .22),
-                blurRadius: 22,
-                offset: const Offset(0, 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+      child: Reveal(
+        from: const Offset(-36, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const PopIn(child: AppLogoMark(size: 44)),
+                const SizedBox(width: 12),
+                const Text(
+                  'Trust Remit',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
               ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            'assets/images/app_logo.png',
-            fit: BoxFit.cover,
-          ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: AppColors.onBrandMuted,
+                fontSize: 15.5,
+                height: 1.4,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'TrustRemit',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.financePrimary,
-            fontSize: 30,
-            fontWeight: FontWeight.w500,
-            letterSpacing: -.8,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.ink,
-            fontSize: 24,
-            fontWeight: FontWeight.w500,
-            height: 1.15,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 15,
-            height: 1.35,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.size, required this.color});
+/// The TR logo on its white tile (the artwork has a white background).
+class AppLogoMark extends StatelessWidget {
+  const AppLogoMark({this.size = 44, super.key});
 
   final double size;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-  }
-}
-
-class _SecurityBadge extends StatelessWidget {
-  const _SecurityBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.muted),
-        SizedBox(width: 6),
-        Text(
-          'Bank-grade encrypted security',
-          style: TextStyle(
-            color: AppColors.muted,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size * .22),
+      ),
+      child: Transform.scale(
+        scale: 1.4,
+        child: Image.asset('assets/images/app_logo.png', fit: BoxFit.cover),
+      ),
     );
   }
 }

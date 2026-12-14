@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class NotificationCenterPage extends StatefulWidget {
   const NotificationCenterPage({super.key});
@@ -39,31 +41,41 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w500)),
-        backgroundColor: AppColors.financeBackground,
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _items.isEmpty
-                ? ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      _EmptyState(message: _message),
-                    ],
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
-                    itemBuilder: (context, index) {
-                      final item = _items[index] as Map<String, dynamic>;
-                      return _NotificationTile(item: item);
-                    },
-                    separatorBuilder: (context, index) => const SizedBox(height: 10),
-                    itemCount: _items.length,
-                  ),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppPageHeader(title: 'Notifications'),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: _loading
+                  ? const Center(child: AppLoader())
+                  : _items.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        AppEmptyState(
+                          icon: Icons.notifications_none_rounded,
+                          title: 'No notifications yet',
+                          body: _message,
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom + 24,
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = _items[index] as Map<String, dynamic>;
+                        return _NotificationTile(item: item);
+                      },
+                      separatorBuilder: (context, index) => const Divider(),
+                      itemCount: _items.length,
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -78,23 +90,19 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final read = item['read_at'] != null;
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: read ? AppColors.financeLine : AppColors.financePrimary.withValues(alpha: .35)),
-      ),
+      color: read ? AppColors.surface : AppColors.primarySoft,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(top: 7),
             decoration: BoxDecoration(
-              color: AppColors.financePrimary.withValues(alpha: .09),
-              borderRadius: BorderRadius.circular(10),
+              color: read ? AppColors.line : AppColors.primary,
+              shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.notifications_active_rounded, color: AppColors.financePrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -103,48 +111,25 @@ class _NotificationTile extends StatelessWidget {
               children: [
                 Text(
                   item['title']?.toString() ?? 'Notification',
-                  style: const TextStyle(color: AppColors.ink, fontSize: 16, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 15.5,
+                    fontWeight: read ? FontWeight.w600 : FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   item['body']?.toString() ?? '',
-                  style: const TextStyle(color: AppColors.financeMuted, height: 1.4, fontWeight: FontWeight.w400),
+                  style: const TextStyle(color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   item['created_at']?.toString() ?? '',
-                  style: const TextStyle(color: AppColors.financeMuted, fontSize: 12),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.financeLine),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.notifications_none_rounded, color: AppColors.financePrimary, size: 42),
-          const SizedBox(height: 12),
-          const Text('No notifications yet', style: TextStyle(color: AppColors.ink, fontSize: 18, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 6),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.financeMuted)),
         ],
       ),
     );

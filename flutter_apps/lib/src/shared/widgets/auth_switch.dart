@@ -15,22 +15,23 @@ class AuthSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           text,
           style: const TextStyle(
             color: AppColors.muted,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w400,
           ),
         ),
         TextButton(
           onPressed: onTap,
-          style: TextButton.styleFrom(foregroundColor: AppColors.financePrimary),
+          style: TextButton.styleFrom(foregroundColor: AppColors.primary),
           child: Text(
             action,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],

@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
 import 'package:flutter_apps/src/features/auth/verification_page.dart';
@@ -44,17 +46,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
   List<int>? _documentBytes;
   int _step = 0;
 
-  static const Color _bgColor = AppColors.financeBackground;
-  static const Color _primaryColor = AppColors.financePrimary;
+  static const Color _primaryColor = AppColors.primary;
   static const Color _textColor = AppColors.ink;
 
   static const _stepTitles = [
-    'Email Verification',
+    'Confirm your email',
     'Personal Details',
     'Family Details',
     'Phone & Address',
     'Identity Document',
-    'Account Password',
+    'Secure your account',
   ];
 
   bool get _isLastStep => _step == _stepTitles.length - 1;
@@ -95,7 +96,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: _primaryColor, 
+              primary: _primaryColor,
               onPrimary: Colors.white,
               onSurface: _textColor,
             ),
@@ -112,13 +113,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _selectDocument() async {
     final selected = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
       ),
       builder: (context) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,38 +129,48 @@ class _OnboardingPageState extends State<OnboardingPage> {
               const Text(
                 'Select Document Type',
                 style: TextStyle(
-                  fontSize: 20, 
-                  fontWeight: FontWeight.w500,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
                   color: _textColor,
                 ),
               ),
               const SizedBox(height: 16),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.financeSurfaceLow,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.book_rounded, color: _primaryColor),
+              AppPanel(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const AppIconBox(
+                        icon: Icons.book_rounded,
+                        color: AppColors.brand,
+                        iconColor: Colors.white,
+                        size: 40,
+                      ),
+                      title: const Text(
+                        'Passport',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.pop(context, 'Passport document'),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const AppIconBox(
+                        icon: Icons.badge_rounded,
+                        color: AppColors.brand,
+                        iconColor: Colors.white,
+                        size: 40,
+                      ),
+                      title: const Text(
+                        'Government ID',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () =>
+                          Navigator.pop(context, 'Government ID document'),
+                    ),
+                  ],
                 ),
-                title: const Text('Passport', style: TextStyle(fontWeight: FontWeight.w500)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onTap: () => Navigator.pop(context, 'Passport document'),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.financeSurfaceLow,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.badge_rounded, color: _primaryColor),
-                ),
-                title: const Text('Government ID', style: TextStyle(fontWeight: FontWeight.w500)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onTap: () => Navigator.pop(context, 'Government ID document'),
               ),
             ],
           ),
@@ -188,7 +201,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please upload a passport or government document.'),
-          backgroundColor: AppColors.financePrimary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -236,7 +248,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   String get _subtitleForStep {
     return switch (_step) {
-      0 => 'Confirm your email before starting identity setup.',
+      0 => 'We will use this email for sign-in and important account updates.',
       1 => 'Tell us your legal name and date of birth.',
       2 => 'Add parent information for identity verification.',
       3 => 'Your country code is fixed from IP location.',
@@ -248,127 +260,113 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bgColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: _textColor),
-          onPressed: _previousStep,
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Dynamic Header
-              Text(
-                _stepTitles[_step],
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w500,
-                  color: _textColor,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _subtitleForStep,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              const SizedBox(height: 32),
-
-              // Form Card (Solid White, No Shadow)
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.financeLine, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.ink.withValues(alpha: .06),
-                      blurRadius: 24,
-                      offset: const Offset(0, 14),
-                    ),
-                  ],
-                ),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppPageHeader(title: 'TrustRemit', onBack: _previousStep),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _StepProgress(currentStep: _step, totalSteps: _stepTitles.length),
-                    const SizedBox(height: 24),
-                    
-                    // Show InfoCard only on the first step to reduce visual clutter, 
-                    // or adapt as you need. Kept it for all as per your original code.
-                    InfoCard(
-                      icon: Icons.public_rounded,
-                      title: '${widget.location.flag} ${widget.location.countryName}',
-                      body: 'Country code fixed as ${widget.location.dialCode}',
+                    // Step masthead
+                    Container(
+                      color: AppColors.primary,
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _StepProgress(
+                            currentStep: _step,
+                            totalSteps: _stepTitles.length,
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            _stepTitles[_step],
+                            style: const TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _subtitleForStep,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Colors.white,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 24),
-                    
-                    Form(
-                      key: _formKey,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        transitionBuilder: (Widget child, Animation<double> animation) {
-                          return FadeTransition(opacity: animation, child: child);
-                        },
-                        child: KeyedSubtree(
-                          key: ValueKey(_step),
-                          child: _buildStepContent(),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_step == 0 || _step == 3) ...[
+                            InfoCard(
+                              icon: Icons.public_rounded,
+                              title:
+                                  '${widget.location.flag} ${widget.location.countryName}',
+                              body:
+                                  'Country code fixed as ${widget.location.dialCode}',
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          Form(
+                            key: _formKey,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    return FadeTransition(
+                                      opacity: animation,
+                                      child: child,
+                                    );
+                                  },
+                              child: KeyedSubtree(
+                                key: ValueKey(_step),
+                                child: _buildStepContent(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          Row(
+                            children: [
+                              SizedBox(
+                                height: 56,
+                                child: OutlinedButton(
+                                  onPressed: _previousStep,
+                                  child: Text(_step == 0 ? 'Cancel' : 'Back'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: AppButton(
+                                  label: _isLastStep ? 'Submit' : 'Continue',
+                                  onPressed: _nextStep,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 32),
-
-              // Navigation Buttons placed outside the card for better layout flow
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 56,
-                      child: OutlinedButton(
-                        onPressed: _previousStep,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _textColor,
-                          side: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          _step == 0 ? 'Cancel' : 'Back',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: AppButton(
-                      label: _isLastStep ? 'Submit' : 'Continue',
-                      // Removed icon for a cleaner, modern look, but you can add it back
-                      onPressed: _nextStep,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -403,8 +401,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-// --- Sub-widgets modified for Fintech aesthetic ---
-
 class _StepProgress extends StatelessWidget {
   const _StepProgress({required this.currentStep, required this.totalSteps});
 
@@ -414,39 +410,40 @@ class _StepProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = (currentStep + 1) / totalSteps;
+    const style = TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.w600,
+      fontSize: 14,
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Step ${currentStep + 1} of $totalSteps',
-              style: const TextStyle(
-                color: AppColors.financePrimary,
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
+            Expanded(
+              child: Text(
+                'Step ${currentStep + 1} of $totalSteps',
+                style: style,
               ),
             ),
-            Text(
-              '${(progress * 100).round()}%',
-              style: TextStyle(
-                color: Colors.grey.shade500,
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-              ),
-            ),
+            Text('${(progress * 100).round()}%', style: style),
           ],
         ),
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4), // Flatter edges
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 6,
-            color: AppColors.financePrimary,
-            backgroundColor: Colors.grey.shade200,
-          ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (var i = 0; i < totalSteps; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  height: 6,
+                  color: i <= currentStep
+                      ? Colors.white
+                      : AppColors.primaryDeep,
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -465,6 +462,7 @@ class _EmailStep extends StatelessWidget {
       controller: email,
       label: source == 'google' ? 'Google Email' : 'Email Address',
       hint: 'your@gmail.com',
+      prefixIcon: Icons.mail_outline_rounded,
       keyboardType: TextInputType.emailAddress,
       validator: requiredEmail,
     );
@@ -492,6 +490,7 @@ class _PersonalStep extends StatelessWidget {
           controller: firstName,
           label: 'Legal First Name',
           hint: 'As per your ID',
+          prefixIcon: Icons.person_outline_rounded,
           validator: requiredField,
         ),
         const SizedBox(height: 20),
@@ -499,6 +498,7 @@ class _PersonalStep extends StatelessWidget {
           controller: lastName,
           label: 'Legal Last Name',
           hint: 'As per your ID',
+          prefixIcon: Icons.person_outline_rounded,
           validator: requiredField,
         ),
         const SizedBox(height: 20),
@@ -506,12 +506,17 @@ class _PersonalStep extends StatelessWidget {
           controller: dob,
           label: 'Date of Birth',
           hint: 'YYYY-MM-DD',
+          prefixIcon: Icons.cake_outlined,
           readOnly: true,
           onTap: pickDate,
           validator: requiredField,
           suffix: IconButton(
             onPressed: pickDate,
-            icon: Icon(Icons.calendar_today_outlined, color: Colors.grey.shade600, size: 20),
+            icon: Icon(
+              Icons.calendar_today_outlined,
+              color: AppColors.brand,
+              size: 20,
+            ),
           ),
         ),
       ],
@@ -533,6 +538,7 @@ class _FamilyStep extends StatelessWidget {
           controller: fatherName,
           label: "Father's Full Name",
           hint: 'Enter full name',
+          prefixIcon: Icons.person_outline_rounded,
           validator: requiredField,
         ),
         const SizedBox(height: 20),
@@ -540,6 +546,7 @@ class _FamilyStep extends StatelessWidget {
           controller: motherName,
           label: "Mother's Full Name",
           hint: 'Enter full name',
+          prefixIcon: Icons.person_outline_rounded,
           validator: requiredField,
         ),
       ],
@@ -582,6 +589,7 @@ class _ContactStep extends StatelessWidget {
                 controller: phone,
                 label: 'Phone Number',
                 hint: '0000 000 000',
+                prefixIcon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
                 validator: requiredField,
               ),
@@ -593,6 +601,7 @@ class _ContactStep extends StatelessWidget {
           controller: address,
           label: 'Residential Address',
           hint: 'House, Street, City',
+          prefixIcon: Icons.location_on_outlined,
           validator: requiredField,
         ),
       ],
@@ -616,39 +625,28 @@ class _DocumentStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.financeSurfaceLow,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.financeLine),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.security_rounded,
-                color: AppColors.financePrimary,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Your data is securely encrypted and only used for identity verification.',
-                  style: TextStyle(
-                    color: Colors.blueGrey.shade700,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
         _DocumentTile(
           documentName: documentName,
           documentBytes: documentBytes,
           onTap: onTap,
+        ),
+        const SizedBox(height: 16),
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.security_rounded, color: AppColors.brand, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Your data is securely encrypted and only used for identity verification.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -674,6 +672,7 @@ class _PasswordStep extends StatelessWidget {
           controller: password,
           label: 'Create Password',
           hint: 'Enter password',
+          prefixIcon: Icons.lock_outline_rounded,
           obscureText: true,
           validator: strongPassword,
         ),
@@ -682,6 +681,7 @@ class _PasswordStep extends StatelessWidget {
           controller: confirmPassword,
           label: 'Confirm Password',
           hint: 'Repeat password',
+          prefixIcon: Icons.lock_reset_rounded,
           obscureText: true,
           validator: (value) {
             if (value == null || value.isEmpty) {
@@ -696,6 +696,7 @@ class _PasswordStep extends StatelessWidget {
           controller: referralCode,
           label: 'Referral Code (Optional)',
           hint: 'Enter invite code if you have one',
+          prefixIcon: Icons.card_giftcard_outlined,
         ),
       ],
     );
@@ -717,92 +718,31 @@ class _DocumentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDocument = documentName != null;
     final isImage = _isPreviewableImage(documentName);
-    
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: hasDocument
-              ? AppColors.financePrimary.withValues(alpha: .08)
-              : Colors.white,
-          border: Border.all(
-            color: hasDocument
-                ? AppColors.financePrimary
-                : Colors.grey.shade300,
-            width: 1.5,
-          ),
-          borderRadius: BorderRadius.circular(10),
-        ),
+
+    return AppPanel(
+      padding: EdgeInsets.zero,
+      borderColor: hasDocument ? AppColors.success : AppColors.brand,
+      child: InkWell(
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(
-                  hasDocument ? Icons.check_circle_rounded : Icons.cloud_upload_outlined,
-                  color: hasDocument
-                      ? AppColors.financePrimary
-                      : Colors.grey.shade600,
-                  size: 28,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        hasDocument ? 'Document Selected' : 'Upload ID Document',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 15,
-                          color: hasDocument
-                              ? AppColors.financePrimary
-                              : AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        documentName ?? 'Tap to select Passport or Govt ID',
-                        style: TextStyle(
-                          color: hasDocument
-                              ? AppColors.financePrimary.withValues(alpha: .8)
-                              : Colors.grey.shade500,
-                          fontSize: 13,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Icon(Icons.edit_rounded, color: Colors.grey.shade500, size: 20),
-              ],
-            ),
-            if (hasDocument) ...[
-              const SizedBox(height: 14),
+            if (hasDocument)
               Container(
                 height: 150,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: AppColors.financeLine),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                color: AppColors.paper,
                 child: isImage && documentBytes != null
                     ? Image.memory(
                         Uint8List.fromList(documentBytes!),
                         fit: BoxFit.cover,
                         width: double.infinity,
                       )
-                    : Column(
+                    : const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
+                        children: [
                           Icon(
                             Icons.picture_as_pdf_rounded,
-                            color: AppColors.financePrimary,
+                            color: AppColors.primary,
                             size: 38,
                           ),
                           SizedBox(height: 8),
@@ -816,7 +756,57 @@ class _DocumentTile extends StatelessWidget {
                         ],
                       ),
               ),
-            ],
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  AppIconBox(
+                    icon: hasDocument
+                        ? Icons.check_rounded
+                        : Icons.cloud_upload_outlined,
+                    color: hasDocument ? AppColors.success : AppColors.brand,
+                    iconColor: Colors.white,
+                    size: 48,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hasDocument
+                              ? 'Document Selected'
+                              : 'Upload ID Document',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            color: hasDocument
+                                ? AppColors.success
+                                : AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          documentName ?? 'Tap to select Passport or Govt ID',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Icon(
+                    Icons.edit_rounded,
+                    color: AppColors.brand,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

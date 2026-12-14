@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/login_page.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
@@ -12,11 +13,7 @@ import 'package:flutter_apps/src/shared/widgets/auth_shell.dart';
 enum OtpPurpose { registration, passwordReset }
 
 class OtpPage extends StatefulWidget {
-  const OtpPage({
-    required this.email,
-    required this.purpose,
-    super.key,
-  });
+  const OtpPage({required this.email, required this.purpose, super.key});
 
   final String email;
   final OtpPurpose purpose;
@@ -72,7 +69,9 @@ class _OtpPageState extends State<OtpPage> {
             : 'Account verified. Please sign in.',
       );
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => LoginPage(location: GeoLocation.fallback())),
+        MaterialPageRoute(
+          builder: (_) => LoginPage(location: GeoLocation.fallback()),
+        ),
         (route) => false,
       );
     } else {
@@ -96,10 +95,10 @@ class _OtpPageState extends State<OtpPage> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      title: _isReset ? 'Reset Password' : 'Verify Identity',
+      title: _isReset ? 'Create new password' : 'Check your inbox',
       subtitle: 'We sent a 6-digit verification code to ${widget.email}.',
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      footer: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             _isReset ? "Didn't receive the code? " : 'Wrong email address? ',
@@ -113,8 +112,8 @@ class _OtpPageState extends State<OtpPage> {
             child: Text(
               _isReset ? 'Resend OTP' : 'Change email',
               style: TextStyle(
-                color: _loading ? Colors.grey : AppColors.financePrimary,
-                fontWeight: FontWeight.w500,
+                color: _loading ? AppColors.hint : AppColors.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -126,19 +125,27 @@ class _OtpPageState extends State<OtpPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppTextField(
-                controller: _otp,
-                label: 'Secure OTP Code',
-                hint: '123456',
-                keyboardType: TextInputType.number,
-                textInputAction: _isReset ? TextInputAction.next : TextInputAction.done,
-                onFieldSubmitted: _isReset ? null : (_) => _submit(),
-                validator: (value) {
-                  if (value == null || value.trim().length != 6) {
-                    return 'Enter a valid 6-digit code';
-                  }
-                  return null;
-                },
+              AppPanel(
+                color: AppColors.paper,
+                borderColor: AppColors.brand,
+                padding: const EdgeInsets.all(14),
+                child: AppTextField(
+                  controller: _otp,
+                  label: 'Secure OTP Code',
+                  hint: '123456',
+                  prefixIcon: Icons.password_rounded,
+                  keyboardType: TextInputType.number,
+                  textInputAction: _isReset
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  onFieldSubmitted: _isReset ? null : (_) => _submit(),
+                  validator: (value) {
+                    if (value == null || value.trim().length != 6) {
+                      return 'Enter a valid 6-digit code';
+                    }
+                    return null;
+                  },
+                ),
               ),
               if (_isReset) ...[
                 const SizedBox(height: 20),
@@ -146,6 +153,7 @@ class _OtpPageState extends State<OtpPage> {
                   controller: _password,
                   label: 'New Password',
                   hint: 'Enter new password',
+                  prefixIcon: Icons.lock_outline_rounded,
                   obscureText: _obscure,
                   validator: strongPassword,
                   textInputAction: TextInputAction.next,
@@ -155,7 +163,7 @@ class _OtpPageState extends State<OtpPage> {
                       _obscure
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: Colors.grey.shade500,
+                      color: AppColors.brand,
                       size: 20,
                     ),
                   ),
@@ -165,12 +173,15 @@ class _OtpPageState extends State<OtpPage> {
                   controller: _confirm,
                   label: 'Confirm New Password',
                   hint: 'Repeat password',
+                  prefixIcon: Icons.lock_reset_rounded,
                   obscureText: true,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please confirm your password';
                     }
-                    if (value != _password.text) return 'Passwords do not match';
+                    if (value != _password.text) {
+                      return 'Passwords do not match';
+                    }
                     return null;
                   },
                   textInputAction: TextInputAction.done,

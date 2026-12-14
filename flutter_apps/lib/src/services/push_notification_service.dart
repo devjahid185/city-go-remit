@@ -140,7 +140,7 @@ class PushNotificationService {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.financePrimary,
+          backgroundColor: AppColors.brand,
           elevation: 0,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           shape: RoundedRectangleBorder(

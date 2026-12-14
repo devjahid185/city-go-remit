@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/finance/pages/payment_webview_page.dart';
 import 'package:flutter_apps/src/services/app_runtime_settings.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_apps/src/services/location_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/services/sokher_bazar_payment_api.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class AddMoneyPage extends StatefulWidget {
   const AddMoneyPage({super.key});
@@ -73,8 +76,10 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
   }
 
   double get _inputAmount => double.tryParse(_amount.text.trim()) ?? 0;
-  double get _rate => double.tryParse(_selectedRate?['bdt_rate']?.toString() ?? '') ?? 0;
-  double get _fee => double.tryParse(_selectedRate?['service_fee']?.toString() ?? '') ?? 0;
+  double get _rate =>
+      double.tryParse(_selectedRate?['bdt_rate']?.toString() ?? '') ?? 0;
+  double get _fee =>
+      double.tryParse(_selectedRate?['service_fee']?.toString() ?? '') ?? 0;
   double get _bdtAmount => _inputAmount * _rate;
   double get _totalBdt => _bdtAmount + (_inputAmount > 0 ? _fee : 0);
 
@@ -84,7 +89,10 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
       return;
     }
 
-    final amountError = AppRuntimeSettings.instance.amountError('add_money', _totalBdt);
+    final amountError = AppRuntimeSettings.instance.amountError(
+      'add_money',
+      _totalBdt,
+    );
     if (amountError != null) {
       showAppMessage(context, amountError);
       return;
@@ -116,10 +124,8 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PaymentWebViewPage(
-          url: payUrl,
-          title: AppText.t('add_money'),
-        ),
+        builder: (_) =>
+            PaymentWebViewPage(url: payUrl, title: AppText.t('add_money')),
       ),
     );
   }
@@ -127,49 +133,47 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-        title: Text(
-          AppText.t('add_money'),
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: RefreshIndicator(
-        color: AppColors.financePrimary,
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-          children: [
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 120),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_selectedRate == null)
-              _EmptyAddMoneyCard(message: AppText.t('exchange_empty'))
-            else ...[
-              _CountryRateCard(
-                rates: _rates,
-                selectedRate: _selectedRate!,
-                countryCode: _countryCode,
-                onChanged: (rate) => setState(() => _selectedRate = rate),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        children: [
+          AppPageHeader(title: AppText.t('add_money')),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 120),
+                      child: Center(child: AppLoader()),
+                    )
+                  else if (_selectedRate == null)
+                    _EmptyAddMoneyCard(message: AppText.t('exchange_empty'))
+                  else ...[
+                    _CountryRateCard(
+                      rates: _rates,
+                      selectedRate: _selectedRate!,
+                      countryCode: _countryCode,
+                      onChanged: (rate) => setState(() => _selectedRate = rate),
+                    ),
+                    const SizedBox(height: 12),
+                    _AmountCard(
+                      controller: _amount,
+                      rate: _selectedRate!,
+                      convertedAmount: _bdtAmount,
+                      fee: _fee,
+                      total: _totalBdt,
+                      loading: _initializing,
+                      onContinue: _continuePayment,
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: 14),
-              _AmountCard(
-                controller: _amount,
-                rate: _selectedRate!,
-                convertedAmount: _bdtAmount,
-                fee: _fee,
-                total: _totalBdt,
-                loading: _initializing,
-                onContinue: _continuePayment,
-              ),
-            ],
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -192,84 +196,86 @@ class _CountryRateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final currencyCode = selectedRate['currency_code']?.toString() ?? '';
     final countryFlag = selectedRate['country_flag']?.toString() ?? '';
-    final bdtRate = double.tryParse(selectedRate['bdt_rate']?.toString() ?? '') ?? 0;
+    final bdtRate =
+        double.tryParse(selectedRate['bdt_rate']?.toString() ?? '') ?? 0;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.financePrimary,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.financePrimary.withValues(alpha: .14),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return AppPanel(
+      padding: EdgeInsets.zero,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  countryFlag.isEmpty ? countryCode : countryFlag,
-                  style: const TextStyle(fontSize: 25),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<Map<String, dynamic>>(
-                    value: selectedRate,
-                    dropdownColor: AppColors.financePrimary,
-                    iconEnabledColor: Colors.white,
-                    isExpanded: true,
-                    items: [
-                      for (final rate in rates)
-                        DropdownMenuItem(
-                          value: rate,
-                          child: Text(
-                            '${rate['country_name']}',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                    ],
-                    onChanged: (rate) {
-                      if (rate != null) onChanged(rate);
-                    },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Text(
+                    countryFlag.isEmpty ? countryCode : countryFlag,
+                    style: const TextStyle(fontSize: 25),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<Map<String, dynamic>>(
+                      value: selectedRate,
+                      dropdownColor: AppColors.surface,
+                      iconEnabledColor: AppColors.primary,
+                      isExpanded: true,
+                      items: [
+                        for (final rate in rates)
+                          DropdownMenuItem(
+                            value: rate,
+                            child: Text(
+                              '${rate['country_name']}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                      onChanged: (rate) {
+                        if (rate != null) onChanged(rate);
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-            child: Text(
-              '1 $currencyCode = BDT ${bdtRate.toStringAsFixed(bdtRate < 10 ? 4 : 2)}',
-              style: const TextStyle(
-                color: AppColors.financePrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+          ),
+          Container(
+            color: AppColors.brand,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.currency_exchange_rounded,
+                  size: 20,
+                  color: AppColors.onBrandMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '1 $currencyCode = BDT ${bdtRate.toStringAsFixed(bdtRate < 10 ? 4 : 2)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -301,14 +307,9 @@ class _AmountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final currencyCode = rate['currency_code']?.toString() ?? '';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Column(
+    return TicketCard(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             controller: controller,
@@ -316,25 +317,44 @@ class _AmountCard extends StatelessWidget {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
             ],
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
             decoration: InputDecoration(
               labelText: AppText.t('you_send'),
               suffixText: currencyCode,
-              filled: true,
-              fillColor: AppColors.financeSurfaceLow,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            AppText.t('you_get'),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'BDT ${convertedAmount.toStringAsFixed(2)}',
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          _MoneyResultRow(
-            label: AppText.t('you_get'),
-            value: 'BDT ${convertedAmount.toStringAsFixed(2)}',
-            highlighted: true,
-          ),
+        ],
+      ),
+      stub: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           if (fee > 0) ...[
-            const SizedBox(height: 8),
             _MoneyResultRow(
               label: AppText.t('service_fee'),
               value: 'BDT ${fee.toStringAsFixed(2)}',
@@ -343,21 +363,17 @@ class _AmountCard extends StatelessWidget {
             _MoneyResultRow(
               label: AppText.t('total'),
               value: 'BDT ${total.toStringAsFixed(2)}',
+              highlighted: true,
             ),
+            const SizedBox(height: 16),
           ],
-          const SizedBox(height: 14),
           FilledButton(
             onPressed: loading ? null : onContinue,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.financePrimary,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              minimumSize: const Size.fromHeight(52),
             ),
             child: Text(
               loading ? AppText.t('processing') : AppText.t('continue'),
-              style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -379,29 +395,27 @@ class _MoneyResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: BoxDecoration(
-        color: highlighted ? const Color(0xFFFFF1F2) : AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
+    // Wraps instead of truncating, so an amount is never cut off.
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.financeMuted,
-                fontWeight: FontWeight.w500,
-              ),
+          Text(
+            label,
+            style: TextStyle(
+              color: highlighted ? AppColors.ink : AppColors.muted,
+              fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              color: highlighted ? AppColors.financePrimary : AppColors.ink,
-              fontSize: highlighted ? 18 : 14,
-              fontWeight: FontWeight.w500,
+              color: AppColors.ink,
+              fontSize: highlighted ? 18 : 15,
+              fontWeight: highlighted ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ],
@@ -417,22 +431,6 @@ class _EmptyAddMoneyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 24),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: AppColors.financeMuted,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
+    return AppEmptyState(icon: Icons.currency_exchange_rounded, title: message);
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/auth_shell.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/account_blocked_page.dart';
 import 'package:flutter_apps/src/features/auth/intro_onboarding_page.dart';
@@ -71,7 +73,9 @@ class _SplashPageState extends State<SplashPage> {
     }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => IntroOnboardingPage(location: location)),
+      MaterialPageRoute(
+        builder: (_) => IntroOnboardingPage(location: location),
+      ),
     );
   }
 
@@ -87,137 +91,92 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -70,
-            child: _SplashOrb(
-              size: 190,
-              color: AppColors.financePrimaryStrong.withValues(alpha: .12),
-            ),
-          ),
-          Positioned(
-            bottom: -95,
-            left: -80,
-            child: _SplashOrb(
-              size: 220,
-              color: AppColors.financePrimary.withValues(alpha: .10),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-              child: Column(
-                children: [
-                  const Spacer(),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.financePrimary.withValues(alpha: .22),
-                              blurRadius: 22,
-                              offset: const Offset(0, 12),
-                            ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Image.asset(
-                          'assets/images/app_logo.png',
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const Text(
-                        'TrustRemit',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.financePrimary,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -1,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Preparing your secure finance workspace...',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 112,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: const LinearProgressIndicator(
-                            minHeight: 4,
-                            color: AppColors.financePrimary,
-                            backgroundColor: AppColors.financeLine,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.lock_outline_rounded,
-                            size: 15,
-                            color: AppColors.muted,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Bank-grade encrypted security',
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Expanded(
+              child: SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20, 20, 20, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppLogoMark(size: 72),
+                        SizedBox(height: 28),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'TrustRemit',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.muted,
-                              letterSpacing: .2,
+                              color: Colors.white,
+                              fontSize: 56,
+                              fontWeight: FontWeight.w700,
+                              height: 1.05,
+                              letterSpacing: -1,
                             ),
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Preparing your secure finance workspace...',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+            const LinearProgressIndicator(
+              minHeight: 6,
+              color: Colors.white,
+              backgroundColor: AppColors.primaryDeep,
+            ),
+            Container(
+              color: AppColors.brand,
+              child: const SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, 20, 20, 24),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Bank-grade encrypted security',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.onBrandMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _SplashOrb extends StatelessWidget {
-  const _SplashOrb({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

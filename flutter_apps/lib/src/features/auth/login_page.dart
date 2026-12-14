@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/forgot_page.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
@@ -18,7 +20,7 @@ import 'package:flutter_apps/src/shared/widgets/auth_switch.dart';
 
 class LoginPage extends StatefulWidget {
   LoginPage({GeoLocation? location, super.key})
-      : location = location ?? GeoLocation.fallback();
+    : location = location ?? GeoLocation.fallback();
 
   final GeoLocation location;
 
@@ -98,7 +100,10 @@ class _LoginPageState extends State<LoginPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _googleLoading = false);
-      showAppMessage(context, 'Google sign-in setup is incomplete. Please try again later.');
+      showAppMessage(
+        context,
+        'Google sign-in setup is incomplete. Please try again later.',
+      );
     }
   }
 
@@ -113,29 +118,31 @@ class _LoginPageState extends State<LoginPage> {
       userAddress: user['address']?.toString() ?? '',
       userBalance: double.tryParse(user['balance']?.toString() ?? '') ?? 0,
       referralCode: user['referral_code']?.toString() ?? '',
-      referralBonusEarned: double.tryParse(user['referral_bonus_earned']?.toString() ?? '') ?? 0,
+      referralBonusEarned:
+          double.tryParse(user['referral_bonus_earned']?.toString() ?? '') ?? 0,
       authToken: token,
     );
     await PushNotificationService.instance.registerSavedUserToken();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => HomePage(name: name),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => HomePage(name: name)));
   }
 
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      title: 'Welcome Back',
-      subtitle: 'Sign in securely to manage your wallet.',
-      footer: AuthSwitch(
-        text: "Don't have an account?",
-        action: 'Create account',
-        onTap: () => _startSignup(
-          source: 'email',
-          email: _email.text.trim().contains('@') ? _email.text.trim() : null,
+      title: 'Welcome back',
+      subtitle: 'Log in to securely access your account.',
+      footer: Align(
+        alignment: Alignment.centerLeft,
+        child: AuthSwitch(
+          text: "Don't have an account?",
+          action: 'Create account',
+          onTap: () => _startSignup(
+            source: 'email',
+            email: _email.text.trim().contains('@') ? _email.text.trim() : null,
+          ),
         ),
       ),
       children: [
@@ -148,6 +155,7 @@ class _LoginPageState extends State<LoginPage> {
                 controller: _email,
                 label: 'Email Address',
                 hint: 'you@example.com',
+                prefixIcon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 validator: requiredEmail,
                 textInputAction: TextInputAction.next,
@@ -157,6 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                 controller: _password,
                 label: 'Password',
                 hint: '••••••••',
+                prefixIcon: Icons.lock_outline_rounded,
                 obscureText: _obscure,
                 validator: requiredField,
                 textInputAction: TextInputAction.done,
@@ -167,56 +176,56 @@ class _LoginPageState extends State<LoginPage> {
                     _obscure
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: Colors.grey.shade500,
+                    color: AppColors.brand,
                     size: 20,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ForgotPage()),
-                  ),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const ForgotPage())),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.financePrimary,
-                    padding: EdgeInsets.zero,
+                    foregroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: const Text(
                     'Forgot password?',
-                    style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
               AppButton(
                 label: 'Sign In',
                 loading: _loading,
                 onPressed: _submit,
               ),
-              const SizedBox(height: 24),
-              Row(
+              const SizedBox(height: 28),
+              const Row(
                 children: [
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Text(
-                      'Or continue with',
-                      style: TextStyle(
-                        color: Colors.grey.shade500,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  Text(
+                    'Or continue with',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                  SizedBox(width: 12),
+                  Expanded(child: Divider()),
                 ],
               ),
-              const SizedBox(height: 20),
-              _GoogleButton(loading: _googleLoading, onPressed: _continueWithGoogle),
+              const SizedBox(height: 12),
+              _GoogleButton(
+                loading: _googleLoading,
+                onPressed: _continueWithGoogle,
+              ),
             ],
           ),
         ),
@@ -239,43 +248,39 @@ class _GoogleButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: loading ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.financeLine, width: 1.5),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          backgroundColor: AppColors.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
         ),
         child: loading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.financePrimary,
-                ),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ? const SizedBox(width: 20, height: 20, child: AppLoader(size: 18))
+            : Row(
                 children: [
-                  Text(
-                    'G',
-                    style: TextStyle(
-                      color: AppColors.financePrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.brand,
+                      borderRadius: BorderRadius.circular(AppRadius.chip),
+                    ),
+                    child: const Text(
+                      'G',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  SizedBox(width: 12),
-                  Text(
-                    'Continue with Google',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: .2,
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Text(
+                      'Continue with Google',
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const Icon(Icons.arrow_forward_rounded, size: 20),
+                  const SizedBox(width: 8),
                 ],
               ),
       ),

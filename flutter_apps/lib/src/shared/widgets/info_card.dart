@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class InfoCard extends StatelessWidget {
   const InfoCard({
@@ -15,24 +16,10 @@ class InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.financeLine),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      padding: const EdgeInsets.all(18),
+    return AppPanel(
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.financePrimary.withValues(alpha: .08),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: AppColors.financePrimary),
-          ),
+          AppIconBox(icon: icon),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -42,10 +29,10 @@ class InfoCard extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(body, style: const TextStyle(color: AppColors.muted)),
               ],
             ),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/finance/pages/receipt_page.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class FinanceHistoryTab extends StatefulWidget {
   const FinanceHistoryTab({super.key});
@@ -144,72 +146,55 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
   Widget build(BuildContext context) {
     final items = _visibleItems;
 
-    return RefreshIndicator(
-      color: AppColors.financePrimary,
-      onRefresh: _loadHistory,
-      child: ListView(
-        padding: EdgeInsets.zero,
+    return ColoredBox(
+      color: AppColors.paper,
+      child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-            child: Row(
-              children: [
-                Text(
-                  AppText.t('history_title'),
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -.4,
-                  ),
-                ),
-                const Spacer(),
-                _CircleAction(icon: Icons.sync_rounded, onTap: _loadHistory),
-              ],
+          AppPageHeader(
+            showBack: false,
+            title: AppText.t('history_title'),
+            subtitle: 'Track all transfers, top-ups, and payouts',
+            trailing: AppHeaderButton(
+              icon: Icons.sync_rounded,
+              onTap: _loadHistory,
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: _SummaryStrip(summary: _summary),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: _SearchBox(
+            bottom: _SearchBox(
               controller: _search,
               hint: AppText.t('history_search_hint'),
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 42,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              scrollDirection: Axis.horizontal,
-              itemBuilder: (context, index) {
-                final filter = _filters[index];
-                return _FilterChip(
-                  filter: filter,
-                  selected: filter.key == _filter,
-                  onTap: () => setState(() => _filter = filter.key),
-                );
-              },
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemCount: _filters.length,
+          _FilterBar(
+            filters: _filters,
+            selected: _filter,
+            onSelected: (key) => setState(() => _filter = key),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: _loadHistory,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  _SummaryStrip(summary: _summary),
+                  const SizedBox(height: 20),
+                  if (_loading)
+                    const _HistoryLoader()
+                  else if (_message.isNotEmpty)
+                    _EmptyHistory(
+                      title: AppText.t('history_not_loaded'),
+                      body: _message,
+                    )
+                  else if (items.isEmpty)
+                    _EmptyHistory(
+                      title: AppText.t('history_empty'),
+                      body: AppText.t('history_empty_body'),
+                    )
+                  else
+                    _HistoryTimeline(items: items),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 20),
-          if (_loading)
-            const _HistoryLoader()
-          else if (_message.isNotEmpty)
-            _EmptyHistory(title: AppText.t('history_not_loaded'), body: _message)
-          else if (items.isEmpty)
-            _EmptyHistory(
-              title: AppText.t('history_empty'),
-              body: AppText.t('history_empty_body'),
-            )
-          else
-            _HistoryTimeline(items: items),
-          const SizedBox(height: 120),
         ],
       ),
     );
@@ -222,6 +207,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
   }
 }
 
+/// Four counts side by side in one ruled panel.
 class _SummaryStrip extends StatelessWidget {
   const _SummaryStrip({required this.summary});
 
@@ -229,27 +215,53 @@ class _SummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cards = [
-      _SummaryCard(AppText.t('history_total'), summary['total'] ?? 0, Icons.receipt_long_rounded),
-      _SummaryCard(AppText.t('history_in'), summary['in'] ?? 0, Icons.call_received_rounded),
-      _SummaryCard(AppText.t('history_out'), summary['out'] ?? 0, Icons.call_made_rounded),
-      _SummaryCard(AppText.t('history_pending'), summary['pending'] ?? 0, Icons.schedule_rounded),
+    final cells = [
+      _SummaryCell(
+        AppText.t('history_total'),
+        summary['total'] ?? 0,
+        Icons.receipt_long_rounded,
+      ),
+      _SummaryCell(
+        AppText.t('history_in'),
+        summary['in'] ?? 0,
+        Icons.call_received_rounded,
+      ),
+      _SummaryCell(
+        AppText.t('history_out'),
+        summary['out'] ?? 0,
+        Icons.call_made_rounded,
+      ),
+      _SummaryCell(
+        AppText.t('history_pending'),
+        summary['pending'] ?? 0,
+        Icons.schedule_rounded,
+      ),
     ];
 
-    return SizedBox(
-      height: 86,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemBuilder: (context, index) => cards[index],
-        separatorBuilder: (context, index) => const SizedBox(width: 10),
-        itemCount: cards.length,
+    return AppPanel(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < cells.length; index++) ...[
+              if (index != 0)
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppColors.line,
+                ),
+              Expanded(child: cells[index]),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard(this.label, this.value, this.icon);
+class _SummaryCell extends StatelessWidget {
+  const _SummaryCell(this.label, this.value, this.icon);
 
   final String label;
   final int value;
@@ -257,42 +269,32 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 132,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.financeLine),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.financePrimary, size: 21),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  value.toString(),
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.financeMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+          Icon(icon, color: AppColors.primary, size: 18),
+          const SizedBox(height: 8),
+          Text(
+            value.toString(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -311,35 +313,62 @@ class _SearchBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      style: const TextStyle(
-        color: AppColors.ink,
-        fontWeight: FontWeight.w500,
-      ),
+      style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.financeMuted),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.financeLine),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.financeLine),
-        ),
+        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.brand),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.financePrimary, width: 1.4),
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
       ),
     );
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
+/// Underlined filter tabs on a white strip below the header.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.filters,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<_HistoryFilter> filters;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              for (final filter in filters)
+                _FilterTab(
+                  filter: filter,
+                  selected: filter.key == selected,
+                  onTap: () => onSelected(filter.key),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterTab extends StatelessWidget {
+  const _FilterTab({
     required this.filter,
     required this.selected,
     required this.onTap,
@@ -351,33 +380,30 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? AppColors.primary : AppColors.muted;
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.financePrimary : Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppColors.financePrimary : AppColors.financeLine,
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.primary : Colors.transparent,
+              width: 3,
+            ),
           ),
         ),
         child: Row(
           children: [
-            Icon(
-              filter.icon,
-              size: 16,
-              color: selected ? Colors.white : AppColors.financeMuted,
-            ),
-            const SizedBox(width: 7),
+            Icon(filter.icon, size: 16, color: color),
+            const SizedBox(width: 6),
             Text(
               AppText.t('history_filter_${filter.key}'),
               style: TextStyle(
-                color: selected ? Colors.white : AppColors.financeMuted,
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13.5,
               ),
             ),
           ],
@@ -428,26 +454,32 @@ class _HistorySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 12),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              label.toUpperCase(),
+              label,
               style: const TextStyle(
-                color: AppColors.financeMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 1.2,
+                color: AppColors.ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          for (var index = 0; index < items.length; index++) ...[
-            _HistoryTile(item: items[index]),
-            if (index != items.length - 1) const SizedBox(height: 10),
-          ],
+          AppPanel(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var index = 0; index < items.length; index++) ...[
+                  _HistoryTile(item: items[index]),
+                  if (index != items.length - 1) const Divider(),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -462,30 +494,22 @@ class _HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final out = item.direction == 'out';
-    final amountColor = out ? AppColors.financePrimary : const Color(0xFF15803D);
+    final amountColor = out ? AppColors.ink : AppColors.success;
 
     return InkWell(
       onTap: () => _showDetails(context),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.financeLine),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: _iconColor().withValues(alpha: .11),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(_icon(), color: _iconColor(), size: 22),
+            AppIconBox(
+              icon: _icon(),
+              color: _iconBackground(),
+              iconColor: _iconColor(),
+              size: 40,
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -497,16 +521,16 @@ class _HistoryTile extends StatelessWidget {
                     style: const TextStyle(
                       color: AppColors.ink,
                       fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${item.subtitle} • ${_timeText(item.createdAt)}',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.financeMuted,
+                      color: AppColors.muted,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -523,11 +547,11 @@ class _HistoryTile extends StatelessWidget {
                   style: TextStyle(
                     color: amountColor,
                     fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 6),
-                _StatusPill(status: item.status),
+                _StatusTag(status: item.status),
               ],
             ),
           ],
@@ -539,7 +563,7 @@ class _HistoryTile extends StatelessWidget {
   void _showDetails(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.paper,
       builder: (context) => _HistoryDetailsSheet(item: item),
     );
   }
@@ -549,9 +573,10 @@ class _HistoryTile extends StatelessWidget {
       'recharge' => Icons.phone_iphone_rounded,
       'bank_transfer' => Icons.account_balance_rounded,
       'wallet_withdrawal' => Icons.account_balance_wallet_rounded,
-      'transfer' => item.direction == 'in'
-          ? Icons.call_received_rounded
-          : Icons.call_made_rounded,
+      'transfer' =>
+        item.direction == 'in'
+            ? Icons.call_received_rounded
+            : Icons.call_made_rounded,
       'bill' => Icons.receipt_long_rounded,
       _ => Icons.account_balance_wallet_rounded,
     };
@@ -559,17 +584,26 @@ class _HistoryTile extends StatelessWidget {
 
   Color _iconColor() {
     if (item.status == 'pending' || item.status == 'processing') {
-      return const Color(0xFFB45309);
+      return AppColors.warning;
     }
     if (item.status == 'failed' || item.status == 'cancelled') {
-      return AppColors.financePrimary;
+      return AppColors.danger;
     }
-    return item.direction == 'in'
-        ? const Color(0xFF15803D)
-        : AppColors.financePrimary;
+    return item.direction == 'in' ? AppColors.success : AppColors.brand;
+  }
+
+  Color _iconBackground() {
+    if (item.status == 'pending' || item.status == 'processing') {
+      return AppColors.warningSoft;
+    }
+    if (item.status == 'failed' || item.status == 'cancelled') {
+      return AppColors.dangerSoft;
+    }
+    return item.direction == 'in' ? AppColors.successSoft : AppColors.paper;
   }
 }
 
+/// Transaction receipt: the amount on the slip, the details on the stub.
 class _HistoryDetailsSheet extends StatelessWidget {
   const _HistoryDetailsSheet({required this.item});
 
@@ -579,60 +613,107 @@ class _HistoryDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Container(
-        margin: const EdgeInsets.all(14),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.financeLine),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.title,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w500,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: TicketCard(
+          top: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  _StatusTag(status: item.status),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                AppText.t('amount'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+              Text(
+                _money(item.amount),
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
                 ),
-                _StatusPill(status: item.status),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _DetailRow(label: AppText.t('transaction_id'), value: item.reference),
-            _DetailRow(label: AppText.t('history_type'), value: _titleCase(item.category)),
-            _DetailRow(label: AppText.t('history_direction'), value: _titleCase(item.direction)),
-            _DetailRow(label: AppText.t('amount'), value: _money(item.amount)),
-            _DetailRow(label: AppText.t('history_date'), value: _dateText(item.createdAt)),
-            if ((item.meta['operator'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('operator'), value: item.meta['operator'].toString()),
-            if ((item.meta['mobile_number'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('mobile_number'), value: item.meta['mobile_number'].toString()),
-            if ((item.meta['bank_name'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('select_bank'), value: item.meta['bank_name'].toString()),
-            if ((item.meta['wallet_provider'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('wallet_withdrawal_title'), value: item.meta['wallet_provider'].toString()),
-            if ((item.meta['wallet_number'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('wallet_number'), value: item.meta['wallet_number'].toString()),
-            if ((item.meta['account_name'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('account_holder_name'), value: item.meta['account_name'].toString()),
-            if ((item.meta['account_number'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('bank_account_number'), value: item.meta['account_number'].toString()),
-            if ((item.meta['admin_note'] ?? '').toString().isNotEmpty)
-              _DetailRow(label: AppText.t('history_note'), value: item.meta['admin_note'].toString()),
-            const SizedBox(height: 14),
-            if (item.status == 'successful') ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
+              ),
+            ],
+          ),
+          stub: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _DetailRow(
+                label: AppText.t('transaction_id'),
+                value: item.reference,
+              ),
+              _DetailRow(
+                label: AppText.t('history_type'),
+                value: _titleCase(item.category),
+              ),
+              _DetailRow(
+                label: AppText.t('history_direction'),
+                value: _titleCase(item.direction),
+              ),
+              _DetailRow(
+                label: AppText.t('history_date'),
+                value: _dateText(item.createdAt),
+              ),
+              if ((item.meta['operator'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('operator'),
+                  value: item.meta['operator'].toString(),
+                ),
+              if ((item.meta['mobile_number'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('mobile_number'),
+                  value: item.meta['mobile_number'].toString(),
+                ),
+              if ((item.meta['bank_name'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('select_bank'),
+                  value: item.meta['bank_name'].toString(),
+                ),
+              if ((item.meta['wallet_provider'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('wallet_withdrawal_title'),
+                  value: item.meta['wallet_provider'].toString(),
+                ),
+              if ((item.meta['wallet_number'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('wallet_number'),
+                  value: item.meta['wallet_number'].toString(),
+                ),
+              if ((item.meta['account_name'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('account_holder_name'),
+                  value: item.meta['account_name'].toString(),
+                ),
+              if ((item.meta['account_number'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('bank_account_number'),
+                  value: item.meta['account_number'].toString(),
+                ),
+              if ((item.meta['admin_note'] ?? '').toString().isNotEmpty)
+                _DetailRow(
+                  label: AppText.t('history_note'),
+                  value: item.meta['admin_note'].toString(),
+                ),
+              const SizedBox(height: 16),
+              if (item.status == 'successful') ...[
+                OutlinedButton.icon(
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).push(
@@ -646,30 +727,15 @@ class _HistoryDetailsSheet extends StatelessWidget {
                   },
                   icon: const Icon(Icons.receipt_long_rounded),
                   label: const Text('View Receipt'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.financePrimary,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
+                const SizedBox(height: 10),
+              ],
+              FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.financePrimary,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
                 child: Text(AppText.t('done')),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -690,22 +756,24 @@ class _DetailRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 2,
             child: Text(
               label,
               style: const TextStyle(
-                color: AppColors.financeMuted,
+                color: AppColors.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
+            flex: 3,
             child: Text(
               value,
               textAlign: TextAlign.end,
               style: const TextStyle(
                 color: AppColors.ink,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -715,8 +783,8 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
+class _StatusTag extends StatelessWidget {
+  const _StatusTag({required this.status});
 
   final String status;
 
@@ -724,56 +792,19 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final pending = status == 'pending' || status == 'processing';
     final failed = status == 'failed' || status == 'cancelled';
-    final color = pending
-        ? const Color(0xFFB45309)
-        : failed
-            ? AppColors.financePrimary
-            : const Color(0xFF15803D);
-    final background = pending
-        ? const Color(0xFFFEF3C7)
-        : failed
-            ? const Color(0xFFFFE4E1)
-            : const Color(0xFFDCFCE7);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        _titleCase(status),
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class _CircleAction extends StatelessWidget {
-  const _CircleAction({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.financeLine),
-        ),
-        child: Icon(icon, color: AppColors.ink, size: 21),
-      ),
+    return AppStatusTag(
+      label: _titleCase(status),
+      color: pending
+          ? AppColors.warningSoft
+          : failed
+          ? AppColors.dangerSoft
+          : AppColors.successSoft,
+      textColor: pending
+          ? AppColors.warning
+          : failed
+          ? AppColors.danger
+          : AppColors.success,
     );
   }
 }
@@ -783,22 +814,54 @@ class _HistoryLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+    return AppPanel(
+      padding: EdgeInsets.zero,
       child: Column(
         children: [
           for (var index = 0; index < 4; index++) ...[
-            Container(
-              height: 78,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: AppColors.financeLine),
-                borderRadius: BorderRadius.circular(12),
+            if (index != 0) const Divider(),
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  _LoaderBlock(width: 40, height: 40),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _LoaderBlock(width: 140, height: 12),
+                        SizedBox(height: 8),
+                        _LoaderBlock(width: 90, height: 10),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  _LoaderBlock(width: 64, height: 14),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _LoaderBlock extends StatelessWidget {
+  const _LoaderBlock({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
     );
   }
@@ -812,45 +875,7 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 40, 20, 160),
-      child: Column(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: const BoxDecoration(
-              color: AppColors.financeSurfaceLow,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.history_rounded,
-              color: AppColors.financePrimary,
-              size: 34,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.financeMuted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
+    return AppEmptyState(icon: Icons.history_rounded, title: title, body: body);
   }
 }
 
@@ -916,7 +941,11 @@ String _money(double amount) {
 
 String _timeText(DateTime? date) {
   if (date == null) return AppText.t('history_recent');
-  final hour = date.hour > 12 ? date.hour - 12 : date.hour == 0 ? 12 : date.hour;
+  final hour = date.hour > 12
+      ? date.hour - 12
+      : date.hour == 0
+      ? 12
+      : date.hour;
   final minute = date.minute.toString().padLeft(2, '0');
   final suffix = date.hour >= 12 ? 'PM' : 'AM';
   return '$hour:$minute $suffix';

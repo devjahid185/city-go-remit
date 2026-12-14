@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class ExchangePage extends StatefulWidget {
   const ExchangePage({super.key});
@@ -63,121 +66,85 @@ class _ExchangePageState extends State<ExchangePage> {
     final rates = _filteredRates;
 
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-        title: Text(
-          AppText.t('exchange_rates_title'),
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        color: AppColors.financePrimary,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.financePrimary,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.financePrimary.withValues(alpha: .16),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppPageHeader(
+            title: AppText.t('exchange_rates_title'),
+            bottom: TextField(
+              controller: _search,
+              decoration: InputDecoration(
+                hintText: AppText.t('exchange_search_hint'),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: AppColors.muted,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 2,
                   ),
-                ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              color: AppColors.primary,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  20,
+                  16,
+                  MediaQuery.paddingOf(context).bottom + 24,
+                ),
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        height: 38,
-                        width: 38,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.currency_exchange_rounded,
-                          color: Colors.white,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppText.t('exchange_header_title'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${_rates.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.search_rounded, color: AppColors.financeMuted),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: _search,
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              hintText: AppText.t('exchange_search_hint'),
-                              hintStyle: const TextStyle(color: AppColors.financeMuted),
-                            ),
-                          ),
-                        ),
-                      ],
+                  AppSectionTitle(
+                    AppText.t('exchange_header_title'),
+                    trailing: AppStatusTag(
+                      label: '${_rates.length}',
+                      color: AppColors.brand,
+                      textColor: Colors.white,
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 80),
+                      child: Center(child: AppLoader()),
+                    )
+                  else if (rates.isEmpty)
+                    AppEmptyState(
+                      icon: Icons.currency_exchange_rounded,
+                      title: AppText.t('exchange_empty'),
+                    )
+                  else
+                    AppPanel(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < rates.length; i++) ...[
+                            if (i > 0) const Divider(),
+                            _ExchangeRateRow(rate: rates[i]),
+                          ],
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (rates.isEmpty)
-              _EmptyRatesCard(message: AppText.t('exchange_empty'))
-            else
-              for (final rate in rates) _ExchangeRateCard(rate: rate),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ExchangeRateCard extends StatelessWidget {
-  const _ExchangeRateCard({required this.rate});
+class _ExchangeRateRow extends StatelessWidget {
+  const _ExchangeRateRow({required this.rate});
 
   final Map<String, dynamic> rate;
 
@@ -186,29 +153,25 @@ class _ExchangeRateCard extends StatelessWidget {
     final currencyCode = rate['currency_code']?.toString() ?? '';
     final currencyName = rate['currency_name']?.toString() ?? '';
     final bdtRate = double.tryParse(rate['bdt_rate']?.toString() ?? '') ?? 0;
-    final serviceFee = double.tryParse(rate['service_fee']?.toString() ?? '') ?? 0;
+    final serviceFee =
+        double.tryParse(rate['service_fee']?.toString() ?? '') ?? 0;
     final deliveryTime = rate['delivery_time']?.toString() ?? '';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.financeLine),
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(14),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                height: 46,
-                width: 46,
+                height: 44,
+                width: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.paper,
+                  borderRadius: BorderRadius.circular(AppRadius.control),
                 ),
                 child: Text(
                   rate['country_flag']?.toString().isNotEmpty == true
@@ -226,36 +189,38 @@ class _ExchangeRateCard extends StatelessWidget {
                       rate['country_name']?.toString() ?? 'Country',
                       style: const TextStyle(
                         color: AppColors.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 3),
                     Text(
                       '$currencyCode ${currencyName.isEmpty ? '' : '• $currencyName'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.financeMuted, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
                     'BDT ${bdtRate.toStringAsFixed(bdtRate < 10 ? 4 : 2)}',
                     style: const TextStyle(
-                      color: AppColors.financePrimary,
+                      color: AppColors.ink,
                       fontSize: 18,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 3),
                   Text(
                     '1 $currencyCode',
                     style: const TextStyle(
-                      color: AppColors.financeMuted,
+                      color: AppColors.muted,
                       fontSize: 12,
                     ),
                   ),
@@ -263,18 +228,15 @@ class _ExchangeRateCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _InfoChip(label: AppText.t('service_fee'), value: 'BDT ${serviceFee.toStringAsFixed(2)}'),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _InfoChip(
-                  label: AppText.t('delivery_time'),
-                  value: deliveryTime.isEmpty ? 'Standard' : deliveryTime,
-                ),
-              ),
-            ],
+          const SizedBox(height: 10),
+          _InfoLine(
+            label: AppText.t('service_fee'),
+            value: 'BDT ${serviceFee.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 4),
+          _InfoLine(
+            label: AppText.t('delivery_time'),
+            value: deliveryTime.isEmpty ? 'Standard' : deliveryTime,
           ),
         ],
       ),
@@ -282,56 +244,36 @@ class _ExchangeRateCard extends StatelessWidget {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.label, required this.value});
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        '$label: $value',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: AppColors.financeMuted,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _EmptyRatesCard extends StatelessWidget {
-  const _EmptyRatesCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 24),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.currency_exchange_rounded, color: AppColors.financePrimary, size: 34),
-          const SizedBox(height: 10),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.financeMuted)),
-        ],
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -7,10 +7,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/auth/account_blocked_page.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class LiveChatPage extends StatefulWidget {
   const LiveChatPage({super.key});
@@ -19,7 +21,8 @@ class LiveChatPage extends StatefulWidget {
   State<LiveChatPage> createState() => _LiveChatPageState();
 }
 
-class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver {
+class _LiveChatPageState extends State<LiveChatPage>
+    with WidgetsBindingObserver {
   final _api = AuthApi();
   final _message = TextEditingController();
   final _scroll = ScrollController();
@@ -54,12 +57,15 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       _pollTimer?.cancel();
       return;
     }
 
-    if (state == AppLifecycleState.resumed && _email.isNotEmpty && !_chatBlocked) {
+    if (state == AppLifecycleState.resumed &&
+        _email.isNotEmpty &&
+        !_chatBlocked) {
       _startPolling();
       Future.delayed(const Duration(milliseconds: 900), () {
         if (mounted) _loadChat(silent: true);
@@ -83,7 +89,10 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
 
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => _loadChat(silent: true));
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => _loadChat(silent: true),
+    );
   }
 
   Future<void> _loadChat({bool silent = false}) async {
@@ -114,7 +123,8 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
       return;
     }
 
-    final conversation = result.data['conversation'] as Map<String, dynamic>? ?? {};
+    final conversation =
+        result.data['conversation'] as Map<String, dynamic>? ?? {};
     final messages = result.data['messages'] as List<dynamic>? ?? [];
 
     final parsedMessages = messages
@@ -124,7 +134,10 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
     final latestMessage = parsedMessages.isEmpty ? null : parsedMessages.last;
     final nextAdminTyping = conversation['admin_typing'] == true;
 
-    if (silent && latestMessage != null && latestMessage.id != _lastMessageId && latestMessage.senderType == 'admin') {
+    if (silent &&
+        latestMessage != null &&
+        latestMessage.id != _lastMessageId &&
+        latestMessage.senderType == 'admin') {
       _playReceiveTone();
     }
 
@@ -146,7 +159,8 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
 
   Future<void> _send() async {
     final text = _message.text.trim();
-    if ((text.isEmpty && _imageDraft == null) || _sending || _chatBlocked) return;
+    if ((text.isEmpty && _imageDraft == null) || _sending || _chatBlocked)
+      return;
 
     setState(() => _sending = true);
     final result = await _api.sendChatMessage(
@@ -181,10 +195,8 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
     final edited = await Navigator.of(context).push<EditedChatImage>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => ChatImageEditorPage(
-          imageBytes: file!.bytes!,
-          fileName: file.name,
-        ),
+        builder: (_) =>
+            ChatImageEditorPage(imageBytes: file!.bytes!, fileName: file.name),
       ),
     );
 
@@ -214,7 +226,8 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
 
   void _playTypingTone() {
     final now = DateTime.now();
-    if (_lastTypingToneAt != null && now.difference(_lastTypingToneAt!).inMilliseconds < 850) {
+    if (_lastTypingToneAt != null &&
+        now.difference(_lastTypingToneAt!).inMilliseconds < 850) {
       return;
     }
     _lastTypingToneAt = now;
@@ -235,133 +248,158 @@ class _LiveChatPageState extends State<LiveChatPage> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-        title: Text(AppText.t('live_chat'), style: const TextStyle(fontWeight: FontWeight.w500)),
-      ),
+      backgroundColor: AppColors.paper,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          AppPageHeader(title: AppText.t('live_chat')),
           Expanded(
             child: _loading
-                ? Center(child: Text(AppText.t('chat_loading'), style: const TextStyle(color: AppColors.financeMuted, fontWeight: FontWeight.w500)))
-                : _chatBlocked
-                    ? const _ChatBlocked()
-                    : _messages.isEmpty
-                    ? const _EmptyChat()
-                    : ListView.separated(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-                        itemBuilder: (context, index) {
-                          if (_adminTyping && index == _messages.length) {
-                            return const _TypingBubble();
-                          }
-                          return _MessageBubble(message: _messages[index]);
-                        },
-                        separatorBuilder: (context, index) => const SizedBox(height: 10),
-                        itemCount: _messages.length + (_adminTyping ? 1 : 0),
+                ? Center(
+                    child: Text(
+                      AppText.t('chat_loading'),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w500,
                       ),
+                    ),
+                  )
+                : _chatBlocked
+                ? const _ChatBlocked()
+                : _messages.isEmpty
+                ? const _EmptyChat()
+                : ListView.separated(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                    itemBuilder: (context, index) {
+                      if (_adminTyping && index == _messages.length) {
+                        return const _TypingBubble();
+                      }
+                      return _MessageBubble(message: _messages[index]);
+                    },
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemCount: _messages.length + (_adminTyping ? 1 : 0),
+                  ),
           ),
           if (!_chatBlocked)
-            SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.financeLine)),
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  IconButton.filledTonal(
-                    onPressed: _pickImage,
-                    icon: const Icon(Icons.add_photo_alternate_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.financeSurfaceLow,
-                      foregroundColor: AppColors.financePrimary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_imageDraft != null) ...[
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.financeSurfaceLow,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.financeLine),
-                            ),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.memory(_imageDraft!.bytes, width: 46, height: 46, fit: BoxFit.cover),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(_imageDraft!.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w500)),
-                                ),
-                                IconButton(
-                                  onPressed: () => setState(() => _imageDraft = null),
-                                  icon: const Icon(Icons.close_rounded),
-                                  color: AppColors.financeMuted,
-                                ),
-                              ],
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_imageDraft != null)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.paper,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.control,
                             ),
                           ),
-                        ],
-                        TextField(
-                          controller: _message,
-                          minLines: 1,
-                          maxLines: 4,
-                          onChanged: _onTyping,
-                          textInputAction: TextInputAction.newline,
-                          decoration: InputDecoration(
-                            hintText: AppText.t('chat_input_hint'),
-                            filled: true,
-                            fillColor: AppColors.financeSurfaceLow,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.financeLine),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.financeLine),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.financePrimary, width: 1.4),
-                            ),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.chip,
+                                ),
+                                child: Image.memory(
+                                  _imageDraft!.bytes,
+                                  width: 56,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _imageDraft!.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () =>
+                                    setState(() => _imageDraft = null),
+                                icon: const Icon(Icons.close_rounded),
+                                color: AppColors.muted,
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          IconButton.outlined(
+                            onPressed: _pickImage,
+                            icon: const Icon(Icons.add_photo_alternate_rounded),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(50, 50),
+                              foregroundColor: AppColors.ink,
+                              side: const BorderSide(color: AppColors.line),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.control,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _message,
+                              minLines: 1,
+                              maxLines: 4,
+                              onChanged: _onTyping,
+                              textInputAction: TextInputAction.newline,
+                              decoration: InputDecoration(
+                                hintText: AppText.t('chat_input_hint'),
+                                fillColor: AppColors.paper,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: _sending ? null : _send,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(50, 50),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: _sending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
+                                    ),
+                                  )
+                                : const Icon(Icons.send_rounded),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  FilledButton(
-                    onPressed: _sending ? null : _send,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.financePrimary,
-                      minimumSize: const Size(52, 52),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: _sending
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.send_rounded),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -373,27 +411,12 @@ class _EmptyChat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                color: AppColors.financePrimary.withValues(alpha: .09),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.financePrimary),
-            ),
-            const SizedBox(height: 14),
-            Text(AppText.t('chat_empty'), style: const TextStyle(color: AppColors.ink, fontSize: 20, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 7),
-            Text(AppText.t('chat_empty_body'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.financeMuted, height: 1.4, fontWeight: FontWeight.w500)),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: AppEmptyState(
+        icon: Icons.chat_bubble_outline_rounded,
+        title: AppText.t('chat_empty'),
+        body: AppText.t('chat_empty_body'),
       ),
     );
   }
@@ -404,45 +427,11 @@ class _ChatBlocked extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.financeLine),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: AppColors.financePrimary.withValues(alpha: .08),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.forum_rounded,
-                  color: AppColors.financePrimary,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                AppText.t('chat_blocked'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: AppEmptyState(
+        icon: Icons.forum_rounded,
+        title: AppText.t('chat_blocked'),
       ),
     );
   }
@@ -456,76 +445,97 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = message.senderType == 'user';
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: mine ? AppColors.financePrimary : Colors.white,
-          border: Border.all(color: mine ? AppColors.financePrimary : AppColors.financeLine),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            if (message.hasImage) ...[
-              GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ChatImageViewerPage(
-                      imageUrl: message.imageUrl,
-                      title: message.attachmentName,
+    final imageWidth = MediaQuery.sizeOf(context).width * .62;
+    const corner = Radius.circular(AppRadius.panel);
+    const tail = Radius.circular(2);
+
+    return Column(
+      crossAxisAlignment: mine
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * .78,
+          ),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: mine ? AppColors.brand : AppColors.surface,
+            border: Border.all(color: mine ? AppColors.brand : AppColors.line),
+            borderRadius: BorderRadius.only(
+              topLeft: corner,
+              topRight: corner,
+              bottomLeft: mine ? corner : tail,
+              bottomRight: mine ? tail : corner,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (message.hasImage) ...[
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChatImageViewerPage(
+                        imageUrl: message.imageUrl,
+                        title: message.attachmentName,
+                      ),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                    child: Image.network(
+                      message.imageUrl,
+                      headers: const {'ngrok-skip-browser-warning': 'true'},
+                      width: imageWidth,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: imageWidth,
+                          height: 150,
+                          alignment: Alignment.center,
+                          color: mine ? AppColors.brandRaised : AppColors.paper,
+                          child: Text(
+                            'Image unavailable',
+                            style: TextStyle(
+                              color: mine
+                                  ? AppColors.onBrandMuted
+                                  : AppColors.muted,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    message.imageUrl,
-                    headers: const {'ngrok-skip-browser-warning': 'true'},
-                    width: MediaQuery.sizeOf(context).width * .62,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: MediaQuery.sizeOf(context).width * .62,
-                        height: 150,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: mine
-                              ? Colors.white.withValues(alpha: .12)
-                              : AppColors.financeSurfaceLow,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'Image unavailable',
-                          style: TextStyle(
-                            color: mine ? Colors.white70 : AppColors.financeMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    },
+                if (message.message.isNotEmpty) const SizedBox(height: 8),
+              ],
+              if (message.message.isNotEmpty)
+                Text(
+                  message.message,
+                  style: TextStyle(
+                    color: mine ? Colors.white : AppColors.ink,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
-              if (message.message.isNotEmpty) const SizedBox(height: 8),
             ],
-            if (message.message.isNotEmpty)
-              Text(
-                message.message,
-                style: TextStyle(color: mine ? Colors.white : AppColors.ink, height: 1.45, fontWeight: FontWeight.w500),
-              ),
-            const SizedBox(height: 6),
-            Text(
-              mine
-                  ? '${_timeText(message.createdAt)} · ${message.seenAt == null ? AppText.t('chat_delivered') : AppText.t('chat_seen')}'
-                  : _timeText(message.createdAt),
-              style: TextStyle(color: mine ? Colors.white70 : AppColors.financeMuted, fontSize: 11, fontWeight: FontWeight.w500),
-            ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          mine
+              ? '${_timeText(message.createdAt)} · ${message.seenAt == null ? AppText.t('chat_delivered') : AppText.t('chat_seen')}'
+              : _timeText(message.createdAt),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 
@@ -547,9 +557,9 @@ class _TypingBubble extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.financeLine),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: const _TypingDots(),
       ),
@@ -564,7 +574,8 @@ class _TypingDots extends StatefulWidget {
   State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
@@ -596,8 +607,8 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
                 child: Container(
                   width: 7,
                   height: 7,
-                  decoration: BoxDecoration(
-                    color: AppColors.financeMuted.withValues(alpha: .75),
+                  decoration: const BoxDecoration(
+                    color: AppColors.muted,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -630,41 +641,42 @@ class ChatImageViewerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          title.isEmpty ? 'Chat Image' : title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: InteractiveViewer(
-            minScale: .8,
-            maxScale: 5,
-            boundaryMargin: const EdgeInsets.all(80),
-            child: Image.network(
-              imageUrl,
-              headers: const {'ngrok-skip-browser-warning': 'true'},
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Image unavailable',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w500),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppPageHeader(title: title.isEmpty ? 'Chat Image' : title),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: InteractiveViewer(
+                  minScale: .8,
+                  maxScale: 5,
+                  boundaryMargin: const EdgeInsets.all(80),
+                  child: Image.network(
+                    imageUrl,
+                    headers: const {'ngrok-skip-browser-warning': 'true'},
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Image unavailable',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -689,12 +701,14 @@ class _ChatImageEditorPageState extends State<ChatImageEditorPage> {
   final List<Offset?> _points = [];
   double _scale = 1;
   double _brushSize = 5;
-  Color _brushColor = AppColors.financePrimary;
+  Color _brushColor = AppColors.danger;
   bool _saving = false;
 
   Future<void> _useImage() async {
     setState(() => _saving = true);
-    final boundary = _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    final boundary =
+        _boundaryKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
     if (boundary == null) {
       setState(() => _saving = false);
       return;
@@ -707,7 +721,8 @@ class _ChatImageEditorPageState extends State<ChatImageEditorPage> {
     Navigator.of(context).pop(
       EditedChatImage(
         bytes: data.buffer.asUint8List(),
-        name: 'edited-${widget.fileName.replaceAll(RegExp(r'\.[^.]+$'), '')}.png',
+        name:
+            'edited-${widget.fileName.replaceAll(RegExp(r'\.[^.]+$'), '')}.png',
       ),
     );
   }
@@ -715,99 +730,141 @@ class _ChatImageEditorPageState extends State<ChatImageEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        foregroundColor: AppColors.ink,
-        elevation: 0,
-        title: const Text('Edit Image', style: TextStyle(fontWeight: FontWeight.w500)),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _useImage,
-            child: Text(_saving ? 'Saving...' : 'Use Image'),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RepaintBoundary(
-            key: _boundaryKey,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: GestureDetector(
-                onPanUpdate: (details) => setState(() => _points.add(details.localPosition)),
-                onPanEnd: (_) => setState(() => _points.add(null)),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Transform.scale(
-                        scale: _scale,
-                        child: Image.memory(widget.imageBytes, fit: BoxFit.cover),
-                      ),
-                      CustomPaint(
-                        painter: _BrushPainter(
-                          points: _points,
-                          color: _brushColor,
-                          strokeWidth: _brushSize,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          AppPageHeader(
+            title: 'Edit Image',
+            trailing: FilledButton(
+              onPressed: _saving ? null : _useImage,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(64, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                disabledBackgroundColor: AppColors.brandRaised,
+                disabledForegroundColor: Colors.white,
               ),
+              child: Text(_saving ? 'Saving...' : 'Use Image'),
             ),
           ),
-          const SizedBox(height: 16),
-          _EditorControl(
-            label: 'Crop Zoom',
-            child: Slider(
-              value: _scale,
-              min: 1,
-              max: 2.4,
-              onChanged: (value) => setState(() => _scale = value),
-            ),
-          ),
-          _EditorControl(
-            label: 'Brush Size',
-            child: Slider(
-              value: _brushSize,
-              min: 2,
-              max: 18,
-              onChanged: (value) => setState(() => _brushSize = value),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final color in [AppColors.financePrimary, Colors.black, Colors.white, Colors.green, Colors.blue])
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: InkWell(
-                    onTap: () => setState(() => _brushColor = color),
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _brushColor == color ? AppColors.ink : AppColors.financeLine,
-                          width: _brushColor == color ? 2 : 1,
+          Expanded(
+            child: ListView(
+              // The canvas width sets the exported image size.
+              padding: const EdgeInsets.all(20),
+              children: [
+                RepaintBoundary(
+                  key: _boundaryKey,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: GestureDetector(
+                      onPanUpdate: (details) =>
+                          setState(() => _points.add(details.localPosition)),
+                      onPanEnd: (_) => setState(() => _points.add(null)),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Transform.scale(
+                              scale: _scale,
+                              child: Image.memory(
+                                widget.imageBytes,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            CustomPaint(
+                              painter: _BrushPainter(
+                                points: _points,
+                                color: _brushColor,
+                                strokeWidth: _brushSize,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: () => setState(() => _points.clear()),
-                child: const Text('Clear Brush'),
-              ),
-            ],
+                const SizedBox(height: 16),
+                AppPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _EditorControl(
+                        label: 'Crop Zoom',
+                        child: Slider(
+                          value: _scale,
+                          min: 1,
+                          max: 2.4,
+                          onChanged: (value) => setState(() => _scale = value),
+                        ),
+                      ),
+                      _EditorControl(
+                        label: 'Brush Size',
+                        child: Slider(
+                          value: _brushSize,
+                          min: 2,
+                          max: 18,
+                          onChanged: (value) =>
+                              setState(() => _brushSize = value),
+                        ),
+                      ),
+                      const Divider(),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final color in [
+                            AppColors.danger,
+                            Colors.black,
+                            Colors.white,
+                            Colors.green,
+                            Colors.blue,
+                          ])
+                            InkWell(
+                              onTap: () => setState(() => _brushColor = color),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.control,
+                              ),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.control,
+                                  ),
+                                  border: Border.all(
+                                    color: _brushColor == color
+                                        ? AppColors.ink
+                                        : AppColors.line,
+                                    width: _brushColor == color ? 2 : 1,
+                                  ),
+                                ),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.chip,
+                                    ),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _points.clear()),
+                        child: const Text('Clear Brush'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -823,18 +880,18 @@ class _EditorControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.financeLine),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.financeMuted, fontWeight: FontWeight.w500)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           child,
         ],
       ),
@@ -908,7 +965,9 @@ class ChatMessage {
   final DateTime? seenAt;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
-    final attachmentUrl = _safeAttachmentUrl(json['attachment_url']?.toString() ?? '');
+    final attachmentUrl = _safeAttachmentUrl(
+      json['attachment_url']?.toString() ?? '',
+    );
     final attachmentApiUrl = json['attachment_api_url']?.toString() ?? '';
     final attachmentName = json['attachment_name']?.toString() ?? '';
 
@@ -921,12 +980,15 @@ class ChatMessage {
       attachmentApiUrl: _attachmentEndpoint(
         int.tryParse(json['id']?.toString() ?? '') ?? 0,
         attachmentApiUrl,
-        hasAttachment: attachmentUrl.isNotEmpty ||
+        hasAttachment:
+            attachmentUrl.isNotEmpty ||
             attachmentApiUrl.isNotEmpty ||
             attachmentName.isNotEmpty,
       ),
       attachmentName: attachmentName,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal(),
+      createdAt: DateTime.tryParse(
+        json['created_at']?.toString() ?? '',
+      )?.toLocal(),
       seenAt: DateTime.tryParse(json['seen_at']?.toString() ?? '')?.toLocal(),
     );
   }
@@ -937,7 +999,9 @@ class ChatMessage {
   }
 
   bool get hasImage {
-    return attachmentName.isNotEmpty || attachmentUrl.isNotEmpty || attachmentApiUrl.isNotEmpty;
+    return attachmentName.isNotEmpty ||
+        attachmentUrl.isNotEmpty ||
+        attachmentApiUrl.isNotEmpty;
   }
 
   static String _attachmentEndpoint(
@@ -950,14 +1014,17 @@ class ChatMessage {
 
     final apiUri = _apiBaseUri();
 
-    return apiUri.replace(path: '${apiUri.path}/chat/messages/$id/attachment').toString();
+    return apiUri
+        .replace(path: '${apiUri.path}/chat/messages/$id/attachment')
+        .toString();
   }
 
   static String _safeAttachmentUrl(String value) {
     if (value.isEmpty) return value;
 
     final uri = Uri.tryParse(value);
-    if (uri == null || (!uri.host.contains('127.0.0.1') && uri.host != 'localhost')) {
+    if (uri == null ||
+        (!uri.host.contains('127.0.0.1') && uri.host != 'localhost')) {
       return value;
     }
 

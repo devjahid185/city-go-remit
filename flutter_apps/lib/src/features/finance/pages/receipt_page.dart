@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 
 class ReceiptPage extends StatefulWidget {
   const ReceiptPage({
@@ -48,61 +50,119 @@ class _ReceiptPageState extends State<ReceiptPage> {
   }
 
   Future<void> _copyLink() async {
-    final link = _api.receiptUrl(type: widget.type, transactionId: widget.transactionId, email: _email);
+    final link = _api.receiptUrl(
+      type: widget.type,
+      transactionId: widget.transactionId,
+      email: _email,
+    );
     await Clipboard.setData(ClipboardData(text: link));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Receipt link copied.')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Receipt link copied.')));
   }
 
   @override
   Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom + 24;
+
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        title: const Text('Receipt', style: TextStyle(fontWeight: FontWeight.w500)),
-        backgroundColor: AppColors.financeBackground,
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppPageHeader(title: 'Receipt'),
+          Expanded(
+            child: _loading
+                ? const Center(child: AppLoader())
+                : _receipt == null
+                ? ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      AppEmptyState(
+                        icon: Icons.receipt_long_rounded,
+                        title: _message,
+                      ),
+                    ],
+                  )
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(16, 20, 16, bottomPadding),
+                    children: [
+                      _buildSlip(),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _copyLink,
+                        icon: const Icon(Icons.copy_rounded),
+                        label: const Text(
+                          'Copy Shareable Receipt Link',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _receipt == null
-              ? Center(child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.financeMuted)))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: AppColors.financeLine),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('TRUSTREMIT', style: TextStyle(color: AppColors.financePrimary, fontSize: 12, letterSpacing: 2.4, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 10),
-                          Text(_receipt!['title']?.toString() ?? 'Transaction Receipt', style: const TextStyle(color: AppColors.ink, fontSize: 24, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 18),
-                          Text(_receipt!['amount_text']?.toString() ?? '', style: const TextStyle(color: AppColors.ink, fontSize: 34, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 8),
-                          Chip(label: Text(_receipt!['status']?.toString() ?? ''), backgroundColor: const Color(0xFFDCFCE7), labelStyle: const TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 18),
-                          _ReceiptRow(label: 'Transaction ID', value: _receipt!['transaction_id']?.toString() ?? '-'),
-                          _ReceiptRow(label: 'Email', value: _receipt!['email']?.toString() ?? '-'),
-                          _ReceiptRow(label: 'Date', value: _receipt!['date']?.toString() ?? '-'),
-                          ...((_receipt!['details'] as Map<String, dynamic>? ?? {}).entries.map((entry) => _ReceiptRow(label: entry.key, value: entry.value.toString()))),
-                          const SizedBox(height: 18),
-                          OutlinedButton.icon(
-                            onPressed: _copyLink,
-                            icon: const Icon(Icons.copy_rounded),
-                            label: const Text('Copy Shareable Receipt Link'),
-                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: AppColors.financePrimary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+    );
+  }
+
+  Widget _buildSlip() {
+    return TicketCard(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'TrustRemit',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _receipt!['title']?.toString() ?? 'Transaction Receipt',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _receipt!['amount_text']?.toString() ?? '',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 10),
+          AppStatusTag(label: _receipt!['status']?.toString() ?? ''),
+        ],
+      ),
+      stub: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ReceiptRow(
+            label: 'Transaction ID',
+            value: _receipt!['transaction_id']?.toString() ?? '-',
+          ),
+          _ReceiptRow(
+            label: 'Email',
+            value: _receipt!['email']?.toString() ?? '-',
+          ),
+          _ReceiptRow(
+            label: 'Date',
+            value: _receipt!['date']?.toString() ?? '-',
+          ),
+          ...((_receipt!['details'] as Map<String, dynamic>? ?? {}).entries.map(
+            (entry) =>
+                _ReceiptRow(label: entry.key, value: entry.value.toString()),
+          )),
+        ],
+      ),
     );
   }
 }
@@ -116,12 +176,30 @@ class _ReceiptRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.financeMuted))),
+          Expanded(
+            flex: 2,
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w500))),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ],
       ),
     );

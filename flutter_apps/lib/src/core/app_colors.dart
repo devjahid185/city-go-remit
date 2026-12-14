@@ -1,20 +1,32 @@
 import 'package:flutter/material.dart';
 
+/// White and a medium-deep green. Solid colours only, no gradients.
 class AppColors {
   const AppColors._();
 
-  static const ink = Color(0xFF111C2D);
-  static const muted = Color(0xFF3F4944);
-  static const line = Color(0xFFBEC9C2);
-  static const emerald = Color(0xFF00503A);
-  static const emeraldStrong = Color(0xFF006A4E);
-  static const financePrimary = Color(0xFFBC001F);
-  static const financePrimaryStrong = Color(0xFFE6192E);
-  static const financeBackground = Color(0xFFF7F9FB);
-  static const financeSurfaceLow = Color(0xFFF2F4F6);
-  static const financeLine = Color(0xFFE0E3E5);
-  static const financeMuted = Color(0xFF5D3F3D);
+  static const primary = Color(0xFF138A5E);
+  static const primaryDeep = Color(0xFF0F714D);
+  static const primarySoft = Color(0xFFE4F5ED);
+
+  /// Header blocks and dark-on-white accents.
+  static const brand = Color(0xFF138A5E);
+  static const brandRaised = Color(0xFF2B9C72);
+  static const onBrandMuted = Color(0xFFDDF4EA);
+
+  static const ink = Color(0xFF14271F);
+  static const muted = Color(0xFF546B61);
+  static const hint = Color(0xFF85978F);
+  static const line = Color(0xFFDCEAE3);
+
+  static const paper = Color(0xFFF7FBF9);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceLow = Color(0xFFF0F3FF);
-  static const background = Color(0xFFF9F9FF);
+
+  static const success = Color(0xFF0F714D);
+  static const successSoft = Color(0xFFE4F5ED);
+  static const warning = Color(0xFF8F5B00);
+  static const warningSoft = Color(0xFFFFF1D1);
+  static const info = Color(0xFF1F5FA8);
+  static const infoSoft = Color(0xFFE7F0FA);
+  static const danger = Color(0xFFC23B3B);
+  static const dangerSoft = Color(0xFFFCECEC);
 }

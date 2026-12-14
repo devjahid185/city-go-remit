@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/services/app_runtime_settings.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/widgets/app_button.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
 import 'package:flutter_apps/src/shared/widgets/app_text_field.dart';
 
 class MobileRechargePage extends StatefulWidget {
@@ -35,6 +38,8 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
   @override
   void initState() {
     super.initState();
+    _phone.addListener(_dropStaleQuote);
+    _amount.addListener(_dropStaleQuote);
     _phone.addListener(() => setState(() {}));
     _loadSession();
   }
@@ -66,6 +71,23 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
     super.dispose();
   }
 
+  /// The values the current OTP, charge and total were quoted for.
+  String get _quoteKey =>
+      [_operator, _phone.text.trim(), _amount.text.trim()].join('|');
+  String _sentKey = '';
+
+  /// Drops the OTP step as soon as any quoted value changes, so an old charge
+  /// and total are never shown (or confirmed) against new details.
+  void _dropStaleQuote() {
+    if (!mounted || !_otpSent || _loading || _sentKey == _quoteKey) return;
+    setState(() {
+      _otpSent = false;
+      _otp.clear();
+      _charge = 0;
+      _total = 0;
+    });
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -83,6 +105,8 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
 
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
+    final quotedKey = _quoteKey;
+    final confirming = _otpSent;
 
     final result = _otpSent
         ? await _api.confirmMobileRecharge(
@@ -107,14 +131,18 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
       return;
     }
 
-    if (!_otpSent) {
+    if (!confirming) {
       setState(() {
+        _sentKey = quotedKey;
         _otpSent = true;
         _charge = double.tryParse(result.data['charge']?.toString() ?? '') ?? 0;
-        _total = double.tryParse(result.data['total_amount']?.toString() ?? '') ??
+        _total =
+            double.tryParse(result.data['total_amount']?.toString() ?? '') ??
             (double.tryParse(_amount.text.trim()) ?? 0) + _charge;
       });
       showAppMessage(context, AppText.t('otp_sent_message'));
+      // Covers anything that changed while the request was in flight.
+      _dropStaleQuote();
       return;
     }
 
@@ -175,92 +203,116 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.financeBackground,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-        title: Text(
-          AppText.t('recharge_title'),
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _RechargeHeader(),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AppColors.financeLine),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppTextField(
-                    controller: _phone,
-                    label: AppText.t('mobile_number'),
-                    hint: AppText.t('mobile_number_hint'),
-                    keyboardType: TextInputType.phone,
-                    validator: _validatePhone,
-                  ),
-                  _BeneficiaryStrip(
-                    items: _beneficiaries,
-                    onTap: _applyBeneficiary,
-                  ),
-                  const SizedBox(height: 10),
-                  _OperatorInfo(operatorName: _operator),
-                  const SizedBox(height: 18),
-                  AppTextField(
-                    controller: _amount,
-                    label: AppText.t('amount'),
-                    hint: AppText.t('amount_hint'),
-                    keyboardType: TextInputType.number,
-                    validator: _validateAmount,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final value in _amounts)
-                        _ChoicePill(
-                          label: '৳$value',
-                          selected: _amount.text == value,
-                          onTap: () => setState(() => _amount.text = value),
+          AppPageHeader(
+            title: AppText.t('recharge_title'),
+            bottom: const _RechargeHeader(),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              children: [
+                AbsorbPointer(
+                  absorbing: _loading,
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppTextField(
+                                controller: _phone,
+                                label: AppText.t('mobile_number'),
+                                hint: AppText.t('mobile_number_hint'),
+                                keyboardType: TextInputType.phone,
+                                validator: _validatePhone,
+                              ),
+                              _BeneficiaryStrip(
+                                items: _beneficiaries,
+                                onTap: _applyBeneficiary,
+                              ),
+                              const SizedBox(height: 10),
+                              _OperatorInfo(operatorName: _operator),
+                            ],
+                          ),
                         ),
-                    ],
-                  ),
-                  if (_otpSent) ...[
-                    const SizedBox(height: 18),
-                    AppTextField(
-                      controller: _otp,
-                      label: AppText.t('otp_code'),
-                      hint: AppText.t('otp_hint'),
-                      keyboardType: TextInputType.number,
-                      validator: _validateOtp,
+                        const SizedBox(height: 12),
+                        AppPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppTextField(
+                                controller: _amount,
+                                label: AppText.t('amount'),
+                                hint: AppText.t('amount_hint'),
+                                keyboardType: TextInputType.number,
+                                validator: _validateAmount,
+                              ),
+                              for (
+                                var start = 0;
+                                start < _amounts.length;
+                                start += 3
+                              ) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    for (var i = start; i < start + 3; i++) ...[
+                                      if (i > start) const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _AmountCell(
+                                          label: '৳${_amounts[i]}',
+                                          selected: _amount.text == _amounts[i],
+                                          onTap: () => setState(
+                                            () => _amount.text = _amounts[i],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (_otpSent) ...[
+                          const SizedBox(height: 12),
+                          AppPanel(
+                            child: AppTextField(
+                              controller: _otp,
+                              label: AppText.t('otp_code'),
+                              hint: AppText.t('otp_hint'),
+                              keyboardType: TextInputType.number,
+                              validator: _validateOtp,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _RechargeChargeSummary(
+                            charge: _charge,
+                            total: _total,
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        AppButton(
+                          label: _otpSent
+                              ? AppText.t('confirm_recharge')
+                              : AppText.t('send_otp'),
+                          icon: _otpSent
+                              ? Icons.verified_rounded
+                              : Icons.mark_email_read_rounded,
+                          loading: _loading,
+                          onPressed: _submit,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    _RechargeChargeSummary(charge: _charge, total: _total),
-                  ],
-                  const SizedBox(height: 24),
-                  AppButton(
-                    label: _otpSent
-                        ? AppText.t('confirm_recharge')
-                        : AppText.t('send_otp'),
-                    icon: _otpSent
-                        ? Icons.verified_rounded
-                        : Icons.mark_email_read_rounded,
-                    loading: _loading,
-                    onPressed: _submit,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -280,7 +332,10 @@ class _MobileRechargePageState extends State<MobileRechargePage> {
   String? _validateAmount(String? value) {
     final amount = num.tryParse(value?.trim() ?? '');
     if (amount == null) return AppText.t('invalid_amount');
-    return AppRuntimeSettings.instance.amountError('mobile_recharge', amount.toDouble());
+    return AppRuntimeSettings.instance.amountError(
+      'mobile_recharge',
+      amount.toDouble(),
+    );
   }
 
   String? _validateOtp(String? value) {
@@ -311,42 +366,40 @@ class _RechargeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.ink,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.phone_iphone_rounded, color: Colors.white, size: 34),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppText.t('recharge_header_title'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppIconBox(
+          icon: Icons.phone_iphone_rounded,
+          color: AppColors.primary,
+          iconColor: Colors.white,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppText.t('recharge_header_title'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  AppText.t('recharge_header_body'),
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    height: 1.35,
-                    fontWeight: FontWeight.w500,
-                  ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                AppText.t('recharge_header_body'),
+                style: const TextStyle(
+                  color: AppColors.onBrandMuted,
+                  fontSize: 13.5,
+                  height: 1.35,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -359,22 +412,18 @@ class _OperatorInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detected = operatorName != null;
+    final color = detected ? AppColors.info : AppColors.muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: detected
-            ? AppColors.financePrimary.withValues(alpha: .07)
-            : AppColors.financeSurfaceLow,
-        border: Border.all(
-          color: detected ? AppColors.financePrimary : AppColors.financeLine,
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: detected ? AppColors.infoSoft : AppColors.paper,
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Row(
         children: [
           Icon(
-            detected ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-            color: detected ? AppColors.financePrimary : AppColors.financeMuted,
+            detected ? Icons.sim_card_rounded : Icons.info_outline_rounded,
+            color: color,
             size: 18,
           ),
           const SizedBox(width: 8),
@@ -383,10 +432,7 @@ class _OperatorInfo extends StatelessWidget {
               detected
                   ? '${AppText.t('detected_operator')}: $operatorName'
                   : AppText.t('operator_waiting'),
-              style: TextStyle(
-                color: detected ? AppColors.financePrimary : AppColors.financeMuted,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -396,10 +442,7 @@ class _OperatorInfo extends StatelessWidget {
 }
 
 class _BeneficiaryStrip extends StatelessWidget {
-  const _BeneficiaryStrip({
-    required this.items,
-    required this.onTap,
-  });
+  const _BeneficiaryStrip({required this.items, required this.onTap});
 
   final List<dynamic> items;
   final ValueChanged<Map<String, dynamic>> onTap;
@@ -410,32 +453,56 @@ class _BeneficiaryStrip extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: SizedBox(
-        height: 42,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemBuilder: (context, index) {
-            final item = items[index] as Map<String, dynamic>;
-            final label = item['label']?.toString() ?? item['mobile_number']?.toString() ?? 'Saved';
-            return ActionChip(
-              avatar: const Icon(Icons.bookmark_added_rounded, size: 16, color: AppColors.financePrimary),
-              label: Text(label, overflow: TextOverflow.ellipsis),
-              onPressed: () => onTap(item),
-              backgroundColor: AppColors.financeSurfaceLow,
-              side: const BorderSide(color: AppColors.financeLine),
-              labelStyle: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w500),
-            );
-          },
-          separatorBuilder: (context, index) => const SizedBox(width: 8),
-          itemCount: items.length > 8 ? 8 : items.length,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (
+              var index = 0;
+              index < (items.length > 8 ? 8 : items.length);
+              index++
+            ) ...[
+              if (index > 0) const SizedBox(width: 8),
+              _chip(items[index] as Map<String, dynamic>),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(Map<String, dynamic> item) {
+    final label =
+        item['label']?.toString() ??
+        item['mobile_number']?.toString() ??
+        'Saved';
+    return OutlinedButton.icon(
+      onPressed: () => onTap(item),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        side: const BorderSide(color: AppColors.line),
+      ),
+      icon: const Icon(
+        Icons.bookmark_added_rounded,
+        size: 16,
+        color: AppColors.primary,
+      ),
+      label: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 200),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ),
     );
   }
 }
 
-class _ChoicePill extends StatelessWidget {
-  const _ChoicePill({
+class _AmountCell extends StatelessWidget {
+  const _AmountCell({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -447,23 +514,25 @@ class _ChoicePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.financePrimary : Colors.white,
-          border: Border.all(
-            color: selected ? AppColors.financePrimary : AppColors.financeLine,
-          ),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : AppColors.ink,
-            fontWeight: FontWeight.w500,
+    return Material(
+      color: selected ? AppColors.brand : AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        side: BorderSide(color: selected ? AppColors.brand : AppColors.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -479,19 +548,31 @@ class _RechargeChargeSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.financePrimary.withValues(alpha: .06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.financePrimary.withValues(alpha: .12)),
+    return TicketCard(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppText.t('total'),
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'BDT ${total.toStringAsFixed(2)}',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
-      child: Text(
-        '${AppText.t('service_charge')}: BDT ${charge.toStringAsFixed(2)}  •  ${AppText.t('total')}: BDT ${total.toStringAsFixed(2)}',
+      stub: Text(
+        '${AppText.t('service_charge')}: BDT ${charge.toStringAsFixed(2)}',
         style: const TextStyle(
-          color: AppColors.financePrimary,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
+          color: AppColors.ink,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -505,62 +586,77 @@ class _RechargeSuccessSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.all(14),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.financeLine),
-          borderRadius: BorderRadius.circular(12),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.schedule_rounded,
-              color: AppColors.financePrimary,
-              size: 56,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              AppText.t('recharge_successful'),
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _SuccessRow(
-              label: AppText.t('transaction_id'),
-              value: recharge['transaction_id']?.toString() ?? '-',
-            ),
-            _SuccessRow(
-              label: AppText.t('operator'),
-              value: recharge['operator']?.toString() ?? '-',
-            ),
-            _SuccessRow(
-              label: AppText.t('amount'),
-              value: '৳${recharge['amount'] ?? '-'}',
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.financePrimary,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const AppPulseIcon(
+                    icon: Icons.schedule_rounded,
+                    color: AppColors.infoSoft,
+                    iconColor: AppColors.info,
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      AppText.t('recharge_successful'),
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TicketCard(
+                color: AppColors.paper,
+                behind: AppColors.surface,
+                perforation: AppColors.hint,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
                 ),
+                top: _SuccessRow(
+                  label: AppText.t('amount'),
+                  value: '৳${recharge['amount'] ?? '-'}',
+                  large: true,
+                ),
+                stub: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SuccessRow(
+                      label: AppText.t('transaction_id'),
+                      value: recharge['transaction_id']?.toString() ?? '-',
+                    ),
+                    _SuccessRow(
+                      label: AppText.t('operator'),
+                      value: recharge['operator']?.toString() ?? '-',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(context).popUntil((route) => route.isFirst),
                 child: Text(AppText.t('done')),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -568,28 +664,33 @@ class _RechargeSuccessSheet extends StatelessWidget {
 }
 
 class _SuccessRow extends StatelessWidget {
-  const _SuccessRow({required this.label, required this.value});
+  const _SuccessRow({
+    required this.label,
+    required this.value,
+    this.large = false,
+  });
 
   final String label;
   final String value;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.financeMuted)),
-          const Spacer(),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w500,
-              ),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: large ? 28 : 15,
+              fontWeight: large ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ],

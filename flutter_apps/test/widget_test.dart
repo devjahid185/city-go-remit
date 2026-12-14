@@ -7,11 +7,11 @@ void main() {
   testWidgets('shows modern login screen', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginPage()));
 
-    expect(find.text('Iqbal App'), findsOneWidget);
+    expect(find.text('Trust Remit'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
-    expect(find.text('Sign up'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.byIcon(Icons.admin_panel_settings_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.send_rounded), findsOneWidget);
   });
 
   testWidgets('navigates to register and forgot screens', (
@@ -19,15 +19,16 @@ void main() {
   ) async {
     await tester.pumpWidget(MaterialApp(home: LoginPage()));
 
-    await tester.tap(find.text('Sign up'));
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
-    expect(find.text('Create Your Account'), findsOneWidget);
+    expect(find.text('Confirm your email'), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
-    expect(find.text('Recover Access'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsWidgets);
   });
 }

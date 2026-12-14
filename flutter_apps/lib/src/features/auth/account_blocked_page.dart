@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/features/auth/login_page.dart';
@@ -19,68 +21,78 @@ class AccountBlockedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: .08),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.red.withValues(alpha: .12)),
-                ),
-                child: const Icon(
-                  Icons.block_rounded,
-                  color: AppColors.financePrimary,
-                  size: 42,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                AppText.t('account_blocked_title'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                AppText.t('account_blocked_body'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.financeMuted,
-                  fontSize: 14,
-                  height: 1.55,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: () => _goToLogin(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.financePrimary,
-                    side: const BorderSide(color: AppColors.financePrimary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.paper,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      color: AppColors.danger,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 48, 20, 32),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const AppIconBox(
+                                icon: Icons.block_rounded,
+                                color: Colors.white,
+                                iconColor: AppColors.danger,
+                                size: 72,
+                              ),
+                              const SizedBox(height: 32),
+                              Text(
+                                AppText.t('account_blocked_title'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(AppText.t('back_to_login')),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        AppText.t('account_blocked_body'),
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 17,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-            ],
-          ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: OutlinedButton(
+                    onPressed: () => _goToLogin(context),
+                    child: Text(AppText.t('back_to_login')),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

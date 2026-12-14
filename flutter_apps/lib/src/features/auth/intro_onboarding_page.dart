@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_apps/src/shared/widgets/auth_shell.dart';
+import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
+import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/features/auth/login_page.dart';
 import 'package:flutter_apps/src/features/auth/models/geo_location.dart';
@@ -79,120 +82,153 @@ class _IntroOnboardingPageState extends State<IntroOnboardingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.financeBackground,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -70,
-            right: -70,
-            child: _AmbientCircle(
-              size: 190,
-              color: AppColors.financePrimary.withValues(alpha: .08),
+      backgroundColor: AppColors.paper,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(
+                children: [
+                  const AppLogoMark(size: 36),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Trust Remit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _openLogin,
+                    style: TextButton.styleFrom(foregroundColor: AppColors.ink),
+                    child: const Text('Skip'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Positioned(
-            bottom: 90,
-            left: -95,
-            child: _AmbientCircle(
-              size: 220,
-              color: const Color(0xFF66768D).withValues(alpha: .08),
+            Expanded(
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: _pages.length,
+                onPageChanged: (value) => setState(() => _index = value),
+                itemBuilder: (context, index) =>
+                    _OnboardingSlideView(slide: _pages[index]),
+              ),
             ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.line)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ProgressBars(activeIndex: _index, total: _pages.length),
+                  const SizedBox(height: 14),
+                  AppButton(
+                    label: _index == _pages.length - 1 ? 'Get Started' : 'Next',
+                    icon: _index == _pages.length - 1
+                        ? Icons.login_rounded
+                        : Icons.arrow_forward_rounded,
+                    onPressed: _next,
+                  ),
+                  const SizedBox(height: 14),
+                  GestureDetector(
+                    onTap: _openLogin,
+                    child: const Text.rich(
+                      TextSpan(
+                        text: 'Already have an account? ',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontWeight: FontWeight.w500,
+                        ),
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(9),
-                            child: Image.asset(
-                              'assets/images/app_logo.png',
-                              width: 34,
-                              height: 34,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'TrustRemit',
+                          TextSpan(
+                            text: 'Log In',
                             style: TextStyle(
-                              color: AppColors.financePrimary,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: -.6,
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
-                      TextButton(
-                        onPressed: _openLogin,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.muted,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        child: const Text(
-                          'Skip',
-                          style: TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: _pages.length,
-                    onPageChanged: (value) => setState(() => _index = value),
-                    itemBuilder: (context, index) => _OnboardingSlideView(
-                      slide: _pages[index],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                  child: Column(
-                    children: [
-                      _ProgressDots(activeIndex: _index, total: _pages.length),
-                      const SizedBox(height: 18),
-                      AppButton(
-                        label: _index == _pages.length - 1
-                            ? 'Get Started'
-                            : 'Next',
-                        icon: _index == _pages.length - 1
-                            ? Icons.login_rounded
-                            : Icons.arrow_forward_rounded,
-                        onPressed: _next,
-                      ),
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: _openLogin,
-                        child: const Text.rich(
-                          TextSpan(
-                            text: 'Already have an account? ',
-                            style: TextStyle(
-                              color: AppColors.muted,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: 'Log In',
-                                style: TextStyle(
-                                  color: AppColors.financePrimary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One slide: a full-width colour block of facts, then the headline.
+class _OnboardingSlideView extends StatelessWidget {
+  const _OnboardingSlideView({required this.slide});
+
+  final _IntroSlide slide;
+
+  @override
+  Widget build(BuildContext context) {
+    final (block, tile) = switch (slide.illustration) {
+      _IllustrationType.vault => (AppColors.primary, AppColors.primaryDeep),
+      _IllustrationType.global => (AppColors.brand, AppColors.brandRaised),
+      _IllustrationType.insights => (AppColors.primary, AppColors.primaryDeep),
+    };
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: block,
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Headline(icon: slide.icon, label: slide.badge, color: block),
+                const SizedBox(height: 20),
+                _SlideFacts(type: slide.illustration, tile: tile),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _TitleText(title: slide.title, highlight: slide.highlight),
+                const SizedBox(height: 12),
+                Text(
+                  slide.description,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 16,
+                    height: 1.45,
                   ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final chip in slide.chips)
+                      AppStatusTag(
+                        label: chip,
+                        color: AppColors.surface,
+                        textColor: AppColors.ink,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -203,403 +239,220 @@ class _IntroOnboardingPageState extends State<IntroOnboardingPage> {
   }
 }
 
-class _OnboardingSlideView extends StatelessWidget {
-  const _OnboardingSlideView({required this.slide});
+class _Headline extends StatelessWidget {
+  const _Headline({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
-  final _IntroSlide slide;
+  final IconData icon;
+  final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _HeroPanel(slide: slide),
-          const SizedBox(height: 28),
-          _TitleText(title: slide.title, highlight: slide.highlight),
-          const SizedBox(height: 12),
-          Text(
-            slide.description,
-            textAlign: TextAlign.center,
+    return Row(
+      children: [
+        AppIconBox(icon: icon, color: Colors.white, iconColor: color, size: 52),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            label,
             style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: 15,
-              height: 1.5,
-              fontWeight: FontWeight.w500,
+              color: Colors.white,
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
             ),
           ),
-          const SizedBox(height: 22),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final chip in slide.chips) _TrustChip(label: chip),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({required this.slide});
-
-  final _IntroSlide slide;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Transform.rotate(
-              angle: .05,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.financeSurfaceLow,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.financeLine),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.ink.withValues(alpha: .06),
-                    blurRadius: 30,
-                    offset: const Offset(0, 18),
-                  ),
-                ],
-              ),
-              child: _IllustrationCanvas(type: slide.illustration),
-            ),
-          ),
-          Positioned(
-            right: 16,
-            bottom: 16,
-            child: _FloatingBadge(icon: slide.icon, label: slide.badge),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IllustrationCanvas extends StatelessWidget {
-  const _IllustrationCanvas({required this.type});
+class _SlideFacts extends StatelessWidget {
+  const _SlideFacts({required this.type, required this.tile});
 
   final _IllustrationType type;
+  final Color tile;
 
   @override
   Widget build(BuildContext context) {
     return switch (type) {
-      _IllustrationType.vault => const _VaultIllustration(),
-      _IllustrationType.global => const _GlobalIllustration(),
-      _IllustrationType.insights => const _InsightsIllustration(),
+      _IllustrationType.vault => _TileRow(
+        children: [
+          _FactTile(color: tile, icon: Icons.lock_rounded),
+          _FactTile(color: tile, icon: Icons.fingerprint_rounded, label: 'Bio'),
+        ],
+      ),
+      _IllustrationType.global => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _TileRow(
+            children: [
+              _FactTile(color: tile, label: 'USD'),
+              _FactTile(color: tile, label: 'EUR'),
+              _FactTile(color: tile, label: 'GBP'),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _TileRow(
+            children: [
+              _FactTile(color: tile, icon: Icons.public_rounded),
+              _FactTile(
+                color: tile,
+                icon: Icons.sync_alt_rounded,
+                label: 'Fast',
+              ),
+            ],
+          ),
+        ],
+      ),
+      _IllustrationType.insights => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _GrowthBlock(color: tile),
+          const SizedBox(height: 8),
+          _TileRow(
+            children: [
+              _FactTile(color: tile, icon: Icons.savings_rounded, label: '85%'),
+              _FactTile(
+                color: tile,
+                icon: Icons.restaurant_rounded,
+                label: '-\$120',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _TileRow(
+            children: [
+              _FactTile(color: tile, label: 'Insights'),
+              _FactTile(
+                color: Colors.white,
+                foreground: tile,
+                label: 'Smart Tip',
+              ),
+            ],
+          ),
+        ],
+      ),
     };
   }
 }
 
-class _VaultIllustration extends StatelessWidget {
-  const _VaultIllustration();
+class _TileRow extends StatelessWidget {
+  const _TileRow({required this.children});
+
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
+    return Row(
       children: [
-        const _SoftGrid(),
-        Container(
-          width: 190,
-          height: 190,
-          decoration: BoxDecoration(
-            color: AppColors.financeSurfaceLow,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.financeLine, width: 10),
-          ),
-        ),
-        Container(
-          width: 132,
-          height: 132,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.financePrimary, width: 6),
-          ),
-          child: const Icon(
-            Icons.lock_rounded,
-            color: AppColors.financePrimary,
-            size: 46,
-          ),
-        ),
-        Positioned(
-          right: 34,
-          top: 54,
-          child: _MiniCard(
-            icon: Icons.fingerprint_rounded,
-            text: 'Bio',
-            accent: AppColors.financePrimary,
-          ),
-        ),
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: children[i]),
+        ],
       ],
     );
   }
 }
 
-class _GlobalIllustration extends StatelessWidget {
-  const _GlobalIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        const _SoftGrid(),
-        Container(
-          width: 188,
-          height: 188,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.financeSurfaceLow,
-            border: Border.all(color: AppColors.financeLine),
-          ),
-          child: const Icon(
-            Icons.public_rounded,
-            color: AppColors.financePrimary,
-            size: 96,
-          ),
-        ),
-        Positioned(
-          left: 20,
-          bottom: 42,
-          child: _CurrencyStack(),
-        ),
-        Positioned(
-          right: 22,
-          top: 40,
-          child: _MiniCard(
-            icon: Icons.sync_alt_rounded,
-            text: 'Fast',
-            accent: AppColors.financePrimary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InsightsIllustration extends StatelessWidget {
-  const _InsightsIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final height = constraints.maxHeight;
-        final gap = 8.0;
-        final mainWidth = width * .62;
-        final sideWidth = width - mainWidth - gap;
-
-        return Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              width: mainWidth,
-              height: height * .62,
-              child: const _InsightCard(
-                title: 'Net Growth',
-                value: '+24.8%',
-                icon: Icons.trending_up_rounded,
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: 0,
-              width: sideWidth,
-              height: height * .30,
-              child: const _SmallInsight(
-                icon: Icons.savings_rounded,
-                label: '85%',
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: height * .30 + gap,
-              width: sideWidth,
-              height: height * .32,
-              child: const _SmallInsight(
-                icon: Icons.restaurant_rounded,
-                label: '-\$120',
-              ),
-            ),
-            Positioned(
-              left: 0,
-              bottom: 0,
-              width: (width - gap) / 2,
-              height: height * .28,
-              child: const _WideInsight(label: 'Insights'),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              width: (width - gap) / 2,
-              height: height * .28,
-              child: const _WideInsight(label: 'Smart Tip', active: true),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _InsightCard extends StatelessWidget {
-  const _InsightCard({
-    required this.title,
-    required this.value,
-    required this.icon,
+class _FactTile extends StatelessWidget {
+  const _FactTile({
+    required this.color,
+    this.icon,
+    this.label,
+    this.foreground = Colors.white,
   });
 
-  final String title;
-  final String value;
-  final IconData icon;
+  final Color color;
+  final IconData? icon;
+  final String? label;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.financeLine),
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
+          if (icon != null) Icon(icon, color: foreground, size: 24),
+          if (icon != null && label != null) const SizedBox(width: 10),
+          if (label != null)
+            Expanded(
+              child: Text(
+                label!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GrowthBlock extends StatelessWidget {
+  const _GrowthBlock({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Net Growth',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 11,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(icon, color: AppColors.financePrimary, size: 20),
-            ],
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.financePrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w500,
+                Text(
+                  '+24.8%',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
-          const _TinyChart(),
-        ],
-      ),
-    );
-  }
-}
-
-class _SmallInsight extends StatelessWidget {
-  const _SmallInsight({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: AppColors.financePrimary, size: 20),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+          const SizedBox(width: 12),
+          Expanded(
+            child: SizedBox(
+              height: 48,
+              child: CustomPaint(painter: _ChartPainter()),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _WideInsight extends StatelessWidget {
-  const _WideInsight({required this.label, this.active = false});
-
-  final String label;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: active ? AppColors.financePrimary : Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: active ? AppColors.financePrimary : AppColors.financeLine,
-        ),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: active ? Colors.white : AppColors.ink,
-          fontWeight: FontWeight.w500,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-}
-
-class _TinyChart extends StatelessWidget {
-  const _TinyChart();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 42,
-      child: CustomPaint(
-        painter: _ChartPainter(),
-        child: const SizedBox.expand(),
       ),
     );
   }
@@ -609,16 +462,16 @@ class _ChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.financePrimary
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.square;
 
     final path = Path()
       ..moveTo(0, size.height * .82)
-      ..quadraticBezierTo(size.width * .18, size.height * .60, size.width * .30, size.height * .52)
-      ..quadraticBezierTo(size.width * .48, size.height * .36, size.width * .60, size.height * .44)
-      ..quadraticBezierTo(size.width * .78, size.height * .58, size.width, size.height * .18);
+      ..lineTo(size.width * .30, size.height * .52)
+      ..lineTo(size.width * .60, size.height * .62)
+      ..lineTo(size.width, size.height * .10);
 
     canvas.drawPath(path, paint);
   }
@@ -636,21 +489,20 @@ class _TitleText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parts = title.split(highlight);
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(
+    return Text.rich(
+      TextSpan(
         style: const TextStyle(
           color: AppColors.ink,
-          fontSize: 28,
-          height: 1.2,
-          fontWeight: FontWeight.w500,
+          fontSize: 36,
+          height: 1.12,
+          fontWeight: FontWeight.w700,
           letterSpacing: -.5,
         ),
         children: [
           TextSpan(text: parts.first),
           TextSpan(
             text: highlight,
-            style: const TextStyle(color: AppColors.financePrimary),
+            style: const TextStyle(color: AppColors.primary),
           ),
           if (parts.length > 1) TextSpan(text: parts.last),
         ],
@@ -659,74 +511,8 @@ class _TitleText extends StatelessWidget {
   }
 }
 
-class _FloatingBadge extends StatelessWidget {
-  const _FloatingBadge({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.financePrimaryStrong,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.financePrimary.withValues(alpha: .18),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TrustChip extends StatelessWidget {
-  const _TrustChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.muted,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.activeIndex, required this.total});
+class _ProgressBars extends StatelessWidget {
+  const _ProgressBars({required this.activeIndex, required this.total});
 
   final int activeIndex;
   final int total;
@@ -734,143 +520,17 @@ class _ProgressDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (int index = 0; index < total; index++) ...[
           AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            width: activeIndex == index ? 34 : 8,
-            height: activeIndex == index ? 6 : 6,
-            decoration: BoxDecoration(
-              color: activeIndex == index
-                  ? AppColors.financePrimary
-                  : AppColors.financeLine,
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
-          if (index != total - 1) const SizedBox(width: 7),
-        ],
-      ],
-    );
-  }
-}
-
-class _SoftGrid extends StatelessWidget {
-  const _SoftGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      alignment: WrapAlignment.center,
-      children: [
-        for (int index = 0; index < 64; index++)
-          Container(
-            width: 4,
+            width: activeIndex == index ? 48 : 16,
             height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.financeLine.withValues(alpha: .65),
-              shape: BoxShape.circle,
-            ),
+            color: activeIndex == index ? AppColors.primary : AppColors.line,
           ),
-      ],
-    );
-  }
-}
-
-class _MiniCard extends StatelessWidget {
-  const _MiniCard({
-    required this.icon,
-    required this.text,
-    required this.accent,
-  });
-
-  final IconData icon;
-  final String text;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .90),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.financeLine),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17, color: accent),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: TextStyle(
-              color: accent,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          if (index != total - 1) const SizedBox(width: 6),
         ],
-      ),
-    );
-  }
-}
-
-class _CurrencyStack extends StatelessWidget {
-  const _CurrencyStack();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: const [
-        _CurrencyBubble(label: 'USD', color: Color(0xFF565E74)),
-        _CurrencyBubble(label: 'EUR', color: AppColors.financePrimary),
-        _CurrencyBubble(label: 'GBP', color: Color(0xFF4D5D73)),
       ],
-    );
-  }
-}
-
-class _CurrencyBubble extends StatelessWidget {
-  const _CurrencyBubble({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      margin: const EdgeInsets.only(right: 4),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class _AmbientCircle extends StatelessWidget {
-  const _AmbientCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
