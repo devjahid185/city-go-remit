@@ -1160,8 +1160,8 @@ class _HomeBannerCarouselState extends State<_HomeBannerCarousel> {
   Widget build(BuildContext context) {
     if (_banners.isEmpty) return const SizedBox.shrink();
 
-    // Room for the artwork plus a caption that grows with the text scale.
-    final height = 112 + MediaQuery.textScalerOf(context).scale(66);
+    // Compact banner: about 30% shorter while the caption remains text-scale aware.
+    final height = 78 + MediaQuery.textScalerOf(context).scale(46);
 
     return Padding(
       padding: const EdgeInsets.only(top: 20),
@@ -1506,20 +1506,23 @@ class _AddMoneyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        icon: const Icon(Icons.add_rounded, size: 18),
-        label: Text(
-          AppText.t('add_money'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    return Align(
+      alignment: Alignment.centerRight,
+      child: SizedBox(
+        height: 40,
+        child: FilledButton.icon(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(
+            AppText.t('add_money'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );

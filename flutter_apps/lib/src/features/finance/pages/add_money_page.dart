@@ -26,7 +26,6 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
   final _amount = TextEditingController();
   List<Map<String, dynamic>> _rates = [];
   Map<String, dynamic>? _selectedRate;
-  String _countryCode = '';
   String _countryName = 'Bangladesh';
   bool _loading = true;
   bool _initializing = false;
@@ -65,7 +64,6 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
     }
 
     setState(() {
-      _countryCode = location.countryCode;
       _countryName = location.countryName;
       _rates = rates;
       _selectedRate = matchedRate ?? (rates.isNotEmpty ? rates.first : null);
@@ -76,8 +74,11 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
   }
 
   double get _inputAmount => double.tryParse(_amount.text.trim()) ?? 0;
-  double get _rate => double.tryParse(_selectedRate?['bdt_rate']?.toString() ?? '') ?? 0;
-  double get _incentive => double.tryParse(_selectedRate?['incentive_amount']?.toString() ?? '') ?? 0;
+  double get _rate =>
+      double.tryParse(_selectedRate?['bdt_rate']?.toString() ?? '') ?? 0;
+  double get _incentive =>
+      double.tryParse(_selectedRate?['incentive_amount']?.toString() ?? '') ??
+      0;
   double get _bdtAmount => _inputAmount * _rate;
   double get _incentiveBdt => _inputAmount > 0 ? _inputAmount * _incentive : 0;
   double get _creditBdt => _bdtAmount + _incentiveBdt;
@@ -89,7 +90,10 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
       return;
     }
 
-    final amountError = AppRuntimeSettings.instance.amountError('add_money', _paymentBdt);
+    final amountError = AppRuntimeSettings.instance.amountError(
+      'add_money',
+      _paymentBdt,
+    );
     if (amountError != null) {
       showAppMessage(context, amountError);
       return;
@@ -123,18 +127,18 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
       return;
     }
 
-    unawaited(MetaAppEventsService.instance.logAddMoneyInitiated(
-      amount: _paymentBdt,
-      currency: 'BDT',
-      provider: provider,
-    ));
+    unawaited(
+      MetaAppEventsService.instance.logAddMoneyInitiated(
+        amount: _paymentBdt,
+        currency: 'BDT',
+        provider: provider,
+      ),
+    );
 
     final paymentCompleted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => PaymentWebViewPage(
-          url: payUrl,
-          title: AppText.t('add_money'),
-        ),
+        builder: (_) =>
+            PaymentWebViewPage(url: payUrl, title: AppText.t('add_money')),
       ),
     );
 
@@ -160,13 +164,17 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
     setState(() => _initializing = false);
 
     showAppMessage(context, complete.message);
-    final balance = double.tryParse(complete.data['user']?['balance']?.toString() ?? '');
+    final balance = double.tryParse(
+      complete.data['user']?['balance']?.toString() ?? '',
+    );
     if (complete.ok && balance != null) {
-      unawaited(MetaAppEventsService.instance.logAddMoneyCompleted(
-        amount: _paymentBdt,
-        currency: 'BDT',
-        provider: provider,
-      ));
+      unawaited(
+        MetaAppEventsService.instance.logAddMoneyCompleted(
+          amount: _paymentBdt,
+          currency: 'BDT',
+          provider: provider,
+        ),
+      );
       await const SessionStore().saveBalance(balance);
       if (mounted) Navigator.of(context).pop(true);
     }
@@ -202,7 +210,6 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
               _CountryRateCard(
                 rates: _rates,
                 selectedRate: _selectedRate!,
-                countryCode: _countryCode,
                 onChanged: (rate) => setState(() => _selectedRate = rate),
               ),
               const SizedBox(height: 14),
@@ -226,30 +233,42 @@ class _CountryRateCard extends StatelessWidget {
   const _CountryRateCard({
     required this.rates,
     required this.selectedRate,
-    required this.countryCode,
     required this.onChanged,
   });
 
   final List<Map<String, dynamic>> rates;
   final Map<String, dynamic> selectedRate;
-  final String countryCode;
   final ValueChanged<Map<String, dynamic>> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final currencyCode = selectedRate['currency_code']?.toString() ?? '';
-    final countryFlag = selectedRate['country_flag']?.toString() ?? '';
-    final bdtRate = double.tryParse(selectedRate['bdt_rate']?.toString() ?? '') ?? 0;
-    final incentive = double.tryParse(selectedRate['incentive_amount']?.toString() ?? '') ?? 0;
+    final bdtRate =
+        double.tryParse(selectedRate['bdt_rate']?.toString() ?? '') ?? 0;
+    final incentive =
+        double.tryParse(selectedRate['incentive_amount']?.toString() ?? '') ??
+        0;
     final userRate = bdtRate + incentive;
 
     String rateLabel(Map<String, dynamic> rate) {
       final code = rate['currency_code']?.toString() ?? '';
       final baseRate = double.tryParse(rate['bdt_rate']?.toString() ?? '') ?? 0;
-      final incentiveAmount = double.tryParse(rate['incentive_amount']?.toString() ?? '') ?? 0;
+      final incentiveAmount =
+          double.tryParse(rate['incentive_amount']?.toString() ?? '') ?? 0;
       final finalRate = baseRate + incentiveAmount;
 
       return '1 $code = BDT ${finalRate.toStringAsFixed(finalRate < 10 ? 4 : 2)}';
+    }
+
+    String countryFlag(Map<String, dynamic> rate) {
+      final provided = rate['country_flag']?.toString().trim() ?? '';
+      if (provided.isNotEmpty) return provided;
+
+      final code = rate['country_code']?.toString().trim().toUpperCase() ?? '';
+      if (code.length != 2) return '🌐';
+      return String.fromCharCodes(
+        code.codeUnits.map((character) => character + 127397),
+      );
     }
 
     return Container(
@@ -269,20 +288,6 @@ class _CountryRateCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  countryFlag.isEmpty ? countryCode : countryFlag,
-                  style: const TextStyle(fontSize: 25),
-                ),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<Map<String, dynamic>>(
@@ -294,27 +299,40 @@ class _CountryRateCard extends StatelessWidget {
                       for (final rate in rates)
                         DropdownMenuItem(
                           value: rate,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
                               Text(
-                                '${rate['country_name']}',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                countryFlag(rate),
+                                style: const TextStyle(fontSize: 24),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                rateLabel(rate),
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: .78),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${rate['country_name']}',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      rateLabel(rate),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(
+                                          alpha: .78,
+                                        ),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -323,17 +341,25 @@ class _CountryRateCard extends StatelessWidget {
                     ],
                     selectedItemBuilder: (context) => [
                       for (final rate in rates)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '${rate['country_name']} • ${rateLabel(rate)}',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                        Row(
+                          children: [
+                            Text(
+                              countryFlag(rate),
+                              style: const TextStyle(fontSize: 24),
                             ),
-                          ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                '${rate['country_name']} • ${rateLabel(rate)}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                     onChanged: (rate) {

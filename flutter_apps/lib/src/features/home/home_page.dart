@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
+import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/auth/account_blocked_page.dart';
 import 'package:flutter_apps/src/features/finance/pages/finance_history_tab.dart';
@@ -37,6 +38,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLanguageController.notifier.addListener(_handleLanguageChanged);
     _pageController = PageController();
     _pages = _buildPages();
     _verifyAccountAccess();
@@ -61,10 +63,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppLanguageController.notifier.removeListener(_handleLanguageChanged);
     _accessCheckTimer?.cancel();
     _removeSwipeHint();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _handleLanguageChanged() {
+    if (!mounted) return;
+    setState(() => _pages = _buildPages());
   }
 
   @override
@@ -159,8 +167,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           onOpenServices: () => _changePage(1),
         ),
       ),
-      const _KeepAlivePage(child: FinanceServicesTab()),
-      const _KeepAlivePage(child: FinanceHistoryTab()),
+      _KeepAlivePage(child: FinanceServicesTab()),
+      _KeepAlivePage(child: FinanceHistoryTab()),
       _KeepAlivePage(child: FinanceSettingsTab(name: widget.name)),
     ];
   }
