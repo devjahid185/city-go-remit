@@ -180,6 +180,9 @@ class TicketCard extends StatelessWidget {
     this.behind = AppColors.paper,
     this.perforation = AppColors.line,
     this.padding = const EdgeInsets.all(18),
+    this.topPadding,
+    this.stubPadding,
+    this.tearHeight = 20,
     super.key,
   });
 
@@ -190,6 +193,9 @@ class TicketCard extends StatelessWidget {
   final Color behind;
   final Color perforation;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? topPadding;
+  final EdgeInsetsGeometry? stubPadding;
+  final double tearHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -202,10 +208,10 @@ class TicketCard extends StatelessWidget {
           children: [
             Material(
               color: color,
-              child: Padding(padding: padding, child: top),
+              child: Padding(padding: topPadding ?? padding, child: top),
             ),
             SizedBox(
-              height: 20,
+              height: tearHeight,
               child: CustomPaint(
                 painter: _TearPainter(
                   top: color,
@@ -217,7 +223,7 @@ class TicketCard extends StatelessWidget {
             ),
             Material(
               color: stubColor ?? color,
-              child: Padding(padding: padding, child: stub),
+              child: Padding(padding: stubPadding ?? padding, child: stub),
             ),
           ],
         ),

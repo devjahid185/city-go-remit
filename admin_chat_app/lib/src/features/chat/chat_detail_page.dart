@@ -35,6 +35,9 @@ class _ChatDetailPageState extends State<ChatDetailPage> with WidgetsBindingObse
   bool _loading = true;
   bool _sending = false;
   bool _fetching = false;
+  int _chatRevision = 0;
+  int _loadRequestId = 0;
+  int _lastAppliedRequestId = 0;
 
   @override
   void initState() {
@@ -75,6 +78,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with WidgetsBindingObse
 
   Future<void> _load({bool silent = false}) async {
     if (_fetching) return;
+    final requestId = ++_loadRequestId;
+    final revision = _chatRevision;
     _fetching = true;
     if (!silent) setState(() => _loading = true);
     final result = await _api.conversation(
@@ -83,6 +88,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with WidgetsBindingObse
     );
     if (!mounted) return;
     _fetching = false;
+    if (revision != _chatRevision || requestId < _lastAppliedRequestId) return;
+    _lastAppliedRequestId = requestId;
     if (!result.ok) {
       setState(() => _loading = false);
       if (!silent) _show(result.message);
@@ -137,6 +144,18 @@ class _ChatDetailPageState extends State<ChatDetailPage> with WidgetsBindingObse
     if (!result.ok) {
       _show(result.message);
       return;
+    }
+    final sentMessage = result.data?['chat_message'];
+    if (sentMessage is Map<String, dynamic>) {
+      final parsed = ChatMessage.fromJson(sentMessage, baseUrl: _api.baseUrl);
+      _chatRevision++;
+      setState(() {
+        _messages = [
+          ..._messages.where((message) => message.id != parsed.id),
+          parsed,
+        ]..sort((first, second) => first.id.compareTo(second.id));
+      });
+      _jumpToEnd();
     }
     _message.clear();
     setState(() {
@@ -344,7 +363,7 @@ class _MessageBubble extends StatelessWidget {
                     'ngrok-skip-browser-warning': 'true',
                   },
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, _, _) {
                     return Container(
                     height: 120,
                     alignment: Alignment.center,

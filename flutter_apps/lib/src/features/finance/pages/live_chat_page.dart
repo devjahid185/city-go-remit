@@ -33,6 +33,9 @@ class _LiveChatPageState extends State<LiveChatPage>
   bool _sending = false;
   bool _adminTyping = false;
   bool _chatBlocked = false;
+  int _chatRevision = 0;
+  int _loadRequestId = 0;
+  int _lastAppliedRequestId = 0;
   int? _lastMessageId;
   DateTime? _lastTypingToneAt;
   EditedChatImage? _imageDraft;
@@ -96,10 +99,14 @@ class _LiveChatPageState extends State<LiveChatPage>
   }
 
   Future<void> _loadChat({bool silent = false}) async {
+    final requestId = ++_loadRequestId;
+    final revision = _chatRevision;
     if (!silent && mounted) setState(() => _loading = true);
 
     final result = await _api.chat(email: _email, showOfflineAlert: !silent);
     if (!mounted) return;
+    if (revision != _chatRevision || requestId < _lastAppliedRequestId) return;
+    _lastAppliedRequestId = requestId;
 
     if (!result.ok) {
       final chatBlocked = result.data['chat_banned'] == true;
@@ -159,8 +166,9 @@ class _LiveChatPageState extends State<LiveChatPage>
 
   Future<void> _send() async {
     final text = _message.text.trim();
-    if ((text.isEmpty && _imageDraft == null) || _sending || _chatBlocked)
+    if ((text.isEmpty && _imageDraft == null) || _sending || _chatBlocked) {
       return;
+    }
 
     setState(() => _sending = true);
     final result = await _api.sendChatMessage(
@@ -175,6 +183,20 @@ class _LiveChatPageState extends State<LiveChatPage>
     if (!result.ok) {
       showAppMessage(context, result.message);
       return;
+    }
+
+    final sentMessage = result.data['chat_message'];
+    if (sentMessage is Map<String, dynamic>) {
+      final parsed = ChatMessage.fromJson(sentMessage);
+      _chatRevision++;
+      setState(() {
+        _messages = [
+          ..._messages.where((message) => message.id != parsed.id),
+          parsed,
+        ]..sort((first, second) => first.id.compareTo(second.id));
+        _lastMessageId = parsed.id;
+      });
+      _scrollToBottom();
     }
 
     _playSendTone();

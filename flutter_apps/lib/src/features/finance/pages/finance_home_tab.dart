@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_apps/src/features/finance/pages/mobile_recharge_page.dar
 import 'package:flutter_apps/src/features/finance/pages/notification_center_page.dart';
 import 'package:flutter_apps/src/features/finance/widgets/service_tile.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
+import 'package:flutter_apps/src/services/link_launcher.dart';
 import 'package:flutter_apps/src/services/prayer_schedule_service.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
 import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
@@ -35,6 +37,7 @@ class FinanceHomeTab extends StatefulWidget {
 class _FinanceHomeTabState extends State<FinanceHomeTab> {
   final _cardKey = GlobalKey<_CardPreviewState>();
   final _api = AuthApi();
+  String _youtubeUrl = '';
   Map<String, dynamic> _serviceSettings = {};
 
   @override
@@ -113,7 +116,11 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
               ),
               const _HomeBannerCarousel(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: _AddMoneyVideoCard(onTap: _openAddMoneyVideo),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: AppSectionTitle(
                   AppText.t('payment_services'),
                   trailing: TextButton(
@@ -142,8 +149,22 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
     if (!mounted || !result.ok) return;
     final settings = result.data['settings'] as Map<String, dynamic>? ?? {};
     setState(() {
+      _youtubeUrl = settings['youtube_url']?.toString() ?? '';
       _serviceSettings = settings['services'] as Map<String, dynamic>? ?? {};
     });
+  }
+
+  Future<void> _openAddMoneyVideo() async {
+    final opened = await const LinkLauncher().open(_youtubeUrl);
+    if (opened || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppText.t('social_link_unavailable').replaceFirst(':name', 'YouTube'),
+        ),
+      ),
+    );
   }
 
   bool _serviceEnabled(String key) {
@@ -152,6 +173,88 @@ class _FinanceHomeTabState extends State<FinanceHomeTab> {
       return item['enabled'] != false;
     }
     return true;
+  }
+}
+
+class _AddMoneyVideoCard extends StatelessWidget {
+  const _AddMoneyVideoCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      elevation: 0,
+      borderRadius: BorderRadius.circular(AppRadius.panel),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: AppColors.dangerSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: AppColors.danger,
+                    size: 23,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppText.t('add_money_video_title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        AppText.t('add_money_video_subtitle'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10.5,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.open_in_new_rounded,
+                  color: AppColors.brand,
+                  size: 17,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -256,13 +359,13 @@ class _HomeServiceGrid extends StatelessWidget {
         return Column(
           children: [
             for (var start = 0; start < services.length; start += columns) ...[
-              if (start > 0) const SizedBox(height: 10),
+              if (start > 0) const SizedBox(height: 8),
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var column = 0; column < columns; column++) ...[
-                      if (column > 0) const SizedBox(width: 10),
+                      if (column > 0) const SizedBox(width: 8),
                       Expanded(
                         child: start + column < services.length
                             ? ServiceTile(
@@ -305,15 +408,55 @@ class _PrayerScheduleSection extends StatefulWidget {
   State<_PrayerScheduleSection> createState() => _PrayerScheduleSectionState();
 }
 
-class _PrayerScheduleSectionState extends State<_PrayerScheduleSection> {
+class _PrayerScheduleSectionState extends State<_PrayerScheduleSection>
+    with WidgetsBindingObserver {
   final _service = const PrayerScheduleService();
   PrayerSchedule? _schedule;
   bool _loading = true;
+  DateTime _now = DateTime.now();
+  Timer? _clockTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _scheduleClockTick();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _load();
+    }
+  }
+
+  void _scheduleClockTick() {
+    _clockTimer?.cancel();
+    final now = DateTime.now();
+    final delay = Duration(
+      seconds: 60 - now.second,
+      milliseconds: -now.millisecond,
+    );
+    _clockTimer = Timer(delay, () {
+      if (!mounted) return;
+      final previous = _now;
+      final next = _schedule?.currentTime() ?? DateTime.now();
+      setState(() => _now = next);
+      if (previous.year != next.year ||
+          previous.month != next.month ||
+          previous.day != next.day) {
+        _load();
+      }
+      _scheduleClockTick();
+    });
   }
 
   Future<void> _load() async {
@@ -321,6 +464,7 @@ class _PrayerScheduleSectionState extends State<_PrayerScheduleSection> {
     if (!mounted) return;
     setState(() {
       _schedule = schedule;
+      _now = schedule?.currentTime() ?? DateTime.now();
       _loading = false;
     });
   }
@@ -333,144 +477,573 @@ class _PrayerScheduleSectionState extends State<_PrayerScheduleSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSectionTitle(AppText.t('prayer_schedule')),
-        const SizedBox(height: 4),
-        Text(
-          _locationText(schedule),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.muted, fontSize: 13),
-        ),
-        if (schedule?.dateLabel.isNotEmpty ?? false)
-          Text(
-            schedule!.dateLabel,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
-          ),
         const SizedBox(height: 12),
-        AppPanel(
-          padding: EdgeInsets.zero,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
           child: _loading
-              ? const _PrayerLoadingGrid()
+              ? const _PrayerLoadingCard()
               : schedule == null
               ? _PrayerUnavailable(onRetry: _load)
-              : _PrayerTimeGrid(schedule: schedule),
+              : _PrayerScheduleCard(schedule: schedule, now: _now),
         ),
       ],
     );
-  }
-
-  String _locationText(PrayerSchedule? schedule) {
-    if (schedule == null) return AppText.t('detecting_location');
-    final location = schedule.location;
-    return '${location.flag} ${location.addressHint}';
   }
 }
 
-class _PrayerTimeGrid extends StatelessWidget {
-  const _PrayerTimeGrid({required this.schedule});
+class _PrayerScheduleCard extends StatelessWidget {
+  const _PrayerScheduleCard({required this.schedule, required this.now});
 
   final PrayerSchedule schedule;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final activeIndex = schedule.activePrayerIndex;
+    final filteredPrayers = schedule.prayers
+        .where((prayer) => prayer.name.toLowerCase() != 'sunrise')
+        .toList();
+    final prayers = filteredPrayers.isEmpty
+        ? schedule.prayers
+        : filteredPrayers;
+    final activeIndex = _activePrayerIndex(prayers, now);
+    final activePrayer = prayers[activeIndex];
+    final sunrise = _timeFor('Sunrise');
+    final maghrib = _timeFor('Maghrib');
+    final dayProgress = (now.hour * 60 + now.minute) / (24 * 60);
 
-    return Column(
-      children: [
-        for (var index = 0; index < schedule.prayers.length; index++) ...[
-          if (index > 0) const Divider(),
-          _row(
-            schedule.prayers[index].name,
-            schedule.prayers[index].time,
-            index == activeIndex,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _row(String name, String time, bool active) {
     return Container(
-      color: active ? AppColors.brand : null,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: active ? AppColors.primary : AppColors.line,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              AppText.t('prayer_${name.toLowerCase()}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: active ? Colors.white : AppColors.ink,
-                fontSize: 15,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            time,
-            style: TextStyle(
-              color: active ? Colors.white : AppColors.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+      key: ValueKey(schedule.dateLabel),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x160E493B),
+            blurRadius: 24,
+            offset: Offset(0, 10),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PrayerLoadingGrid extends StatelessWidget {
-  const _PrayerLoadingGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var index = 0; index < 6; index++) ...[
-          if (index > 0) const Divider(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-            child: Row(
+      child: Column(
+        children: [
+          _PrayerHero(
+            schedule: schedule,
+            activePrayer: activePrayer,
+            sunrise: sunrise,
+            maghrib: maghrib,
+            progress: dayProgress,
+            now: now,
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
               children: [
-                _PrayerPlaceholderBar(width: 90),
-                Spacer(),
-                _PrayerPlaceholderBar(width: 54),
+                for (var index = 0; index < prayers.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 9),
+                  _PrayerTimelineRow(
+                    prayer: prayers[index],
+                    active: index == activeIndex,
+                    first: index == 0,
+                    last: index == prayers.length - 1,
+                  ),
+                ],
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _timeFor(String name) {
+    for (final prayer in schedule.prayers) {
+      if (prayer.name.toLowerCase() == name.toLowerCase()) {
+        return _formatPrayerTime(prayer.time);
+      }
+    }
+    return '--:--';
+  }
+}
+
+class _PrayerHero extends StatelessWidget {
+  const _PrayerHero({
+    required this.schedule,
+    required this.activePrayer,
+    required this.sunrise,
+    required this.maghrib,
+    required this.progress,
+    required this.now,
+  });
+
+  final PrayerSchedule schedule;
+  final PrayerTime activePrayer;
+  final String sunrise;
+  final String maghrib;
+  final double progress;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = schedule.location;
+    final activeName = AppText.t('prayer_${activePrayer.name.toLowerCase()}');
+
+    return Container(
+      height: 250,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: const BoxDecoration(
+        color: Color(0xFF168FB2),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(27)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned(
+            right: -30,
+            top: -52,
+            child: _SkyGlow(size: 150, opacity: .09),
+          ),
+          const Positioned(
+            left: -42,
+            bottom: 18,
+            child: _SkyGlow(size: 120, opacity: .06),
+          ),
+          Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(AppRadius.chip),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: .18),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(location.flag),
+                        const SizedBox(width: 6),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 165),
+                          child: Text(
+                            location.addressHint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    schedule.dateLabel,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .82),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Text(
+                activeName,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .88),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _PrayerDialPainter(progress: progress),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 30),
+                      child: Text(
+                        _formatClockTime(now),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 29,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _PrayerHeroFact(
+                      icon: Icons.wb_twilight_rounded,
+                      label: AppText.t('prayer_sunrise'),
+                      time: sunrise,
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 34,
+                    color: Colors.white.withValues(alpha: .22),
+                  ),
+                  Expanded(
+                    child: _PrayerHeroFact(
+                      icon: Icons.nights_stay_rounded,
+                      label: AppText.t('prayer_maghrib'),
+                      time: maghrib,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkyGlow extends StatelessWidget {
+  const _SkyGlow({required this.size, required this.opacity});
+
+  final double size;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: opacity),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+class _PrayerHeroFact extends StatelessWidget {
+  const _PrayerHeroFact({
+    required this.icon,
+    required this.label,
+    required this.time,
+  });
+
+  final IconData icon;
+  final String label;
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: const Color(0xFFFFD54F), size: 23),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .78),
+                fontSize: 10,
+              ),
+            ),
+            Text(
+              time,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
-class _PrayerPlaceholderBar extends StatelessWidget {
-  const _PrayerPlaceholderBar({required this.width});
+class _PrayerTimelineRow extends StatelessWidget {
+  const _PrayerTimelineRow({
+    required this.prayer,
+    required this.active,
+    required this.first,
+    required this.last,
+  });
 
-  final double width;
+  final PrayerTime prayer;
+  final bool active;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 20,
+          height: 60,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (!first)
+                const Positioned(
+                  top: 0,
+                  bottom: 30,
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: AppColors.line,
+                  ),
+                ),
+              if (!last)
+                const Positioned(
+                  top: 30,
+                  bottom: 0,
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: AppColors.line,
+                  ),
+                ),
+              Container(
+                width: active ? 11 : 8,
+                height: active ? 11 : 8,
+                decoration: BoxDecoration(
+                  color: active ? AppColors.primary : AppColors.line,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: active ? AppColors.primarySoft : AppColors.surface,
+                    width: active ? 3 : 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: active ? AppColors.primarySoft : AppColors.paper,
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              border: Border.all(
+                color: active
+                    ? AppColors.primary.withValues(alpha: .25)
+                    : AppColors.line,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.surface : const Color(0xFFFFF8DC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    _prayerIcon(prayer.name),
+                    color: active
+                        ? AppColors.primaryDeep
+                        : const Color(0xFFE4A500),
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppText.t('prayer_${prayer.name.toLowerCase()}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 14,
+                          fontWeight: active
+                              ? FontWeight.w800
+                              : FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _formatPrayerTime(prayer.time),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  active
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_none_rounded,
+                  color: active ? AppColors.primaryDeep : AppColors.hint,
+                  size: 19,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PrayerDialPainter extends CustomPainter {
+  const _PrayerDialPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height - 4);
+    final radius = math.min(size.width / 2 - 22, size.height - 12);
+    final arcPaint = Paint()
+      ..color = Colors.white.withValues(alpha: .28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawArc(rect, math.pi, math.pi, false, arcPaint);
+
+    for (var index = 0; index <= 40; index++) {
+      final angle = math.pi + (math.pi * index / 40);
+      final major = index % 5 == 0;
+      final outer = Offset(
+        center.dx + math.cos(angle) * radius,
+        center.dy + math.sin(angle) * radius,
+      );
+      final innerRadius = radius - (major ? 13 : 7);
+      final inner = Offset(
+        center.dx + math.cos(angle) * innerRadius,
+        center.dy + math.sin(angle) * innerRadius,
+      );
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = Colors.white.withValues(alpha: major ? .76 : .42)
+          ..strokeWidth = major ? 1.8 : 1,
+      );
+    }
+
+    final markerAngle = math.pi + math.pi * progress.clamp(0.0, 1.0);
+    final marker = Offset(
+      center.dx + math.cos(markerAngle) * radius,
+      center.dy + math.sin(markerAngle) * radius,
+    );
+    canvas.drawCircle(marker, 5, Paint()..color = const Color(0xFFFFE082));
+    canvas.drawCircle(
+      marker,
+      8,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PrayerDialPainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
+}
+
+class _PrayerLoadingCard extends StatelessWidget {
+  const _PrayerLoadingCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
-      height: 14,
+      height: 430,
       decoration: BoxDecoration(
-        color: AppColors.paper,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.line),
       ),
+      child: const Center(child: AppLoader(size: 30)),
     );
   }
+}
+
+int _activePrayerIndex(List<PrayerTime> prayers, DateTime now) {
+  if (prayers.isEmpty) return 0;
+  var activeIndex = 0;
+  for (var index = 0; index < prayers.length; index++) {
+    final prayerTime = prayers[index].asDateTime(now);
+    if (prayerTime == null || now.isBefore(prayerTime)) break;
+    activeIndex = index;
+  }
+  return activeIndex;
+}
+
+IconData _prayerIcon(String name) {
+  return switch (name.toLowerCase()) {
+    'fajr' => Icons.wb_twilight_rounded,
+    'dhuhr' => Icons.light_mode_rounded,
+    'asr' => Icons.sunny_snowing,
+    'maghrib' => Icons.wb_twilight_rounded,
+    'isha' => Icons.nights_stay_rounded,
+    _ => Icons.access_time_filled_rounded,
+  };
+}
+
+String _formatPrayerTime(String value) {
+  final parts = value.split(':');
+  if (parts.length < 2) return value;
+  final rawHour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (rawHour == null || minute == null) return value;
+  final suffix = rawHour >= 12 ? 'PM' : 'AM';
+  final hour = rawHour == 0
+      ? 12
+      : rawHour > 12
+      ? rawHour - 12
+      : rawHour;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $suffix';
+}
+
+String _formatClockTime(DateTime date) {
+  final suffix = date.hour >= 12 ? 'PM' : 'AM';
+  final hour = date.hour == 0
+      ? 12
+      : date.hour > 12
+      ? date.hour - 12
+      : date.hour;
+  final minute = date.minute.toString().padLeft(2, '0');
+  return '${hour.toString().padLeft(2, '0')}:$minute $suffix';
 }
 
 class _PrayerUnavailable extends StatelessWidget {
@@ -480,17 +1053,32 @@ class _PrayerUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Row(
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
         children: [
-          Expanded(
-            child: Text(
-              AppText.t('prayer_unavailable'),
-              style: const TextStyle(color: AppColors.muted, fontSize: 14),
-            ),
+          const Icon(
+            Icons.location_off_rounded,
+            color: AppColors.hint,
+            size: 34,
           ),
-          TextButton(onPressed: onRetry, child: Text(AppText.t('retry'))),
+          const SizedBox(height: 10),
+          Text(
+            AppText.t('prayer_unavailable'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(AppText.t('retry')),
+          ),
         ],
       ),
     );
@@ -819,7 +1407,7 @@ class _CardPreviewState extends State<_CardPreview> {
             Expanded(
               child: Text(
                 AppText.t('available_balance'),
-                style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ),
             const SizedBox(width: 8),
@@ -830,21 +1418,21 @@ class _CardPreviewState extends State<_CardPreview> {
               child: InkWell(
                 onTap: _balanceLoading ? null : _toggleBalance,
                 child: SizedBox(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   child: Center(
                     child: _balanceLoading
                         ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: AppLoader(size: 18),
+                            width: 16,
+                            height: 16,
+                            child: AppLoader(size: 16),
                           )
                         : Icon(
                             _showBalance
                                 ? Icons.visibility_off_rounded
                                 : Icons.visibility_rounded,
                             color: AppColors.ink,
-                            size: 20,
+                            size: 18,
                           ),
                   ),
                 ),
@@ -852,7 +1440,7 @@ class _CardPreviewState extends State<_CardPreview> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         SizedBox(
           width: double.infinity,
           child: FittedBox(
@@ -877,7 +1465,7 @@ class _CardPreviewState extends State<_CardPreview> {
                 maxLines: 1,
                 style: const TextStyle(
                   color: AppColors.ink,
-                  fontSize: 36,
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -888,11 +1476,14 @@ class _CardPreviewState extends State<_CardPreview> {
     );
 
     if (!widget.addMoneyEnabled) {
-      return AppPanel(padding: const EdgeInsets.all(18), child: balance);
+      return AppPanel(padding: const EdgeInsets.all(12), child: balance);
     }
 
     return TicketCard(
       behind: AppColors.brand,
+      topPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      stubPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      tearHeight: 12,
       top: balance,
       stub: _AddMoneyButton(
         onTap: () => Navigator.of(
@@ -915,13 +1506,21 @@ class _AddMoneyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onTap,
-      icon: const Icon(Icons.add_rounded, size: 20),
-      label: Text(
-        AppText.t('add_money'),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+    return SizedBox(
+      height: 40,
+      child: FilledButton.icon(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: const Icon(Icons.add_rounded, size: 18),
+        label: Text(
+          AppText.t('add_money'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     );
   }

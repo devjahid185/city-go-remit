@@ -3,7 +3,7 @@ import 'package:flutter_apps/src/shared/widgets/app_motion.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
 
-/// One service in a grid: icon over a two-line label, left aligned.
+/// Compact service card used by the home payment-services grid.
 class ServiceTile extends StatelessWidget {
   const ServiceTile({
     required this.icon,
@@ -23,30 +23,46 @@ class ServiceTile extends StatelessWidget {
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.panel),
+            borderRadius: BorderRadius.circular(AppRadius.control),
             side: const BorderSide(color: AppColors.line),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(11, 12, 9, 12),
+              child: Row(
                 children: [
-                  PopIn(child: Icon(icon, color: AppColors.primary, size: 28)),
-                  const SizedBox(height: 14),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
+                  PopIn(
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                      ),
+                      child: Icon(icon, color: AppColors.primaryDeep, size: 23),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.hint,
+                    size: 18,
                   ),
                 ],
               ),

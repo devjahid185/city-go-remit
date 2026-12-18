@@ -6,8 +6,9 @@ import 'package:flutter_apps/src/services/location_service.dart';
 import 'package:http/http.dart' as http;
 
 class PrayerScheduleService {
-  const PrayerScheduleService({LocationService locationService = const LocationService()})
-      : _locationService = locationService;
+  const PrayerScheduleService({
+    LocationService locationService = const LocationService(),
+  }) : _locationService = locationService;
 
   final LocationService _locationService;
 
@@ -20,13 +21,31 @@ class PrayerScheduleService {
     final country = location.countryCode.trim().isNotEmpty
         ? location.countryCode
         : location.countryName;
+    final method = _calculationMethod(location.countryCode);
+    final school = _juristicSchool(location.countryCode);
+    final localToday = location.timeAt(DateTime.now().toUtc());
+    final datePath = _datePath(localToday);
 
     try {
-      final uri = Uri.https('api.aladhan.com', '/v1/timingsByCity', {
-        'city': city,
-        'country': country,
-        'method': '2',
-      });
+      final latitude = location.latitude;
+      final longitude = location.longitude;
+      final uri = latitude != null && longitude != null
+          ? Uri.https('api.aladhan.com', '/v1/timings/$datePath', {
+              'latitude': latitude.toString(),
+              'longitude': longitude.toString(),
+              'method': method.toString(),
+              'school': school.toString(),
+              if (location.timezone?.isNotEmpty == true)
+                'timezonestring': location.timezone!,
+            })
+          : Uri.https('api.aladhan.com', '/v1/timingsByCity/$datePath', {
+              'city': city,
+              'country': country,
+              'method': method.toString(),
+              'school': school.toString(),
+              if (location.timezone?.isNotEmpty == true)
+                'timezonestring': location.timezone!,
+            });
       final response = await http.get(uri).timeout(const Duration(seconds: 10));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
 
@@ -34,7 +53,8 @@ class PrayerScheduleService {
       final data = payload['data'] as Map<String, dynamic>? ?? {};
       final timings = data['timings'] as Map<String, dynamic>? ?? {};
       final readableDate =
-          (data['date'] as Map<String, dynamic>?)?['readable']?.toString() ?? '';
+          (data['date'] as Map<String, dynamic>?)?['readable']?.toString() ??
+          '';
 
       final prayers = <PrayerTime>[
         PrayerTime(name: 'Fajr', time: _cleanTime(timings['Fajr'])),
@@ -67,6 +87,43 @@ class PrayerScheduleService {
     if (raw.isEmpty) return '';
     return raw.split(' ').first.trim();
   }
+
+  static int _calculationMethod(String countryCode) {
+    return switch (countryCode.trim().toUpperCase()) {
+      'BD' || 'IN' || 'PK' || 'AF' => 1,
+      'US' || 'CA' => 2,
+      'SA' => 4,
+      'EG' => 5,
+      'AE' || 'OM' || 'BH' => 8,
+      'KW' => 9,
+      'QA' => 10,
+      'SG' || 'BN' => 11,
+      'FR' => 12,
+      'TR' => 13,
+      'RU' => 14,
+      'MY' => 17,
+      'TN' => 18,
+      'DZ' => 19,
+      'ID' => 20,
+      'MA' => 21,
+      'PT' => 22,
+      'JO' => 23,
+      _ => 3,
+    };
+  }
+
+  static int _juristicSchool(String countryCode) {
+    return switch (countryCode.trim().toUpperCase()) {
+      'BD' || 'IN' || 'PK' || 'AF' => 1,
+      _ => 0,
+    };
+  }
+
+  static String _datePath(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day-$month-${date.year}';
+  }
 }
 
 class PrayerSchedule {
@@ -80,8 +137,12 @@ class PrayerSchedule {
   final String dateLabel;
   final List<PrayerTime> prayers;
 
+  DateTime currentTime([DateTime? instant]) {
+    return location.timeAt(instant ?? DateTime.now().toUtc());
+  }
+
   int get activePrayerIndex {
-    final now = DateTime.now();
+    final now = currentTime();
     var activeIndex = prayers.isEmpty ? -1 : prayers.length - 1;
 
     for (var index = 0; index < prayers.length; index++) {
@@ -96,10 +157,7 @@ class PrayerSchedule {
 }
 
 class PrayerTime {
-  const PrayerTime({
-    required this.name,
-    required this.time,
-  });
+  const PrayerTime({required this.name, required this.time});
 
   final String name;
   final String time;

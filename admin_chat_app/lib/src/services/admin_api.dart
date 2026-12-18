@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:admin_chat_app/src/models/chat_models.dart';
 import 'package:admin_chat_app/src/services/api_result.dart';
@@ -52,7 +51,11 @@ class AdminApi {
     required String token,
     required int id,
   }) {
-    return _get('/admin/chats/$id', token: token);
+    return _get(
+      '/admin/chats/$id',
+      token: token,
+      query: {'_t': DateTime.now().millisecondsSinceEpoch.toString()},
+    );
   }
 
   Future<ApiResult<Map<String, dynamic>>> sendMessage({

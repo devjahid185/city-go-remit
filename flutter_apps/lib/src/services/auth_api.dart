@@ -536,7 +536,10 @@ class AuthApi {
   }
 
   Future<ApiResult> chat({required String email, bool showOfflineAlert = true}) async {
-    return _get('/chat', {'email': email}, showOfflineAlert: showOfflineAlert);
+    return _get('/chat', {
+      'email': email,
+      '_t': DateTime.now().millisecondsSinceEpoch.toString(),
+    }, showOfflineAlert: showOfflineAlert);
   }
 
   Future<ApiResult> sendChatMessage({

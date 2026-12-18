@@ -209,8 +209,6 @@ class _AddMoneyPageState extends State<AddMoneyPage> {
               _AmountCard(
                 controller: _amount,
                 rate: _selectedRate!,
-                convertedAmount: _bdtAmount,
-                incentiveAmount: _incentiveBdt,
                 creditAmount: _creditBdt,
                 paymentAmount: _paymentBdt,
                 loading: _initializing,
@@ -373,8 +371,6 @@ class _AmountCard extends StatelessWidget {
   const _AmountCard({
     required this.controller,
     required this.rate,
-    required this.convertedAmount,
-    required this.incentiveAmount,
     required this.creditAmount,
     required this.paymentAmount,
     required this.loading,
@@ -383,8 +379,6 @@ class _AmountCard extends StatelessWidget {
 
   final TextEditingController controller;
   final Map<String, dynamic> rate;
-  final double convertedAmount;
-  final double incentiveAmount;
   final double creditAmount;
   final double paymentAmount;
   final bool loading;
@@ -421,23 +415,9 @@ class _AmountCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _MoneyResultRow(
-            label: AppText.t('you_pay'),
-            value: 'BDT ${paymentAmount.toStringAsFixed(2)}',
-            highlighted: true,
-          ),
-          // if (incentiveAmount > 0) ...[
-          //   const SizedBox(height: 8),
-          //   _MoneyResultRow(
-          //     label: AppText.t('incentive'),
-          //     value: '+ BDT ${incentiveAmount.toStringAsFixed(2)}',
-          //   ),
-          // ],
-          const SizedBox(height: 8),
-          _MoneyResultRow(
-            label: AppText.t('balance_received'),
-            value: 'BDT ${creditAmount.toStringAsFixed(2)}',
-            highlighted: true,
+          _RealtimeMoneySummary(
+            paymentAmount: paymentAmount,
+            creditAmount: creditAmount,
           ),
           const SizedBox(height: 14),
           FilledButton(
@@ -460,46 +440,126 @@ class _AmountCard extends StatelessWidget {
   }
 }
 
-class _MoneyResultRow extends StatelessWidget {
-  const _MoneyResultRow({
-    required this.label,
-    required this.value,
-    this.highlighted = false,
+class _RealtimeMoneySummary extends StatelessWidget {
+  const _RealtimeMoneySummary({
+    required this.paymentAmount,
+    required this.creditAmount,
   });
 
-  final String label;
-  final String value;
-  final bool highlighted;
+  final double paymentAmount;
+  final double creditAmount;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: highlighted ? const Color(0xFFFFF1F2) : AppColors.financeSurfaceLow,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.financeSurfaceLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.financeLine),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.financeMuted,
-                fontWeight: FontWeight.w500,
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.calculate_outlined,
+                  color: AppColors.financePrimary,
+                  size: 18,
+                ),
               ),
-            ),
+              const SizedBox(width: 9),
+              Text(
+                AppText.t('live_calculation'),
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          Text(
-            value,
-            style: TextStyle(
-              color: highlighted ? AppColors.financePrimary : AppColors.ink,
-              fontSize: highlighted ? 18 : 14,
-              fontWeight: FontWeight.w500,
-            ),
+          const SizedBox(height: 12),
+          _CalculationAmountRow(
+            icon: Icons.payments_outlined,
+            label: AppText.t('amount_to_charge'),
+            amount: paymentAmount,
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 9),
+            child: Divider(height: 1),
+          ),
+          _CalculationAmountRow(
+            icon: Icons.account_balance_wallet_outlined,
+            label: AppText.t('balance_to_add'),
+            amount: creditAmount,
+            emphasized: true,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CalculationAmountRow extends StatelessWidget {
+  const _CalculationAmountRow({
+    required this.icon,
+    required this.label,
+    required this.amount,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final double amount;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: emphasized ? AppColors.financePrimary : AppColors.surface,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(
+            icon,
+            color: emphasized ? Colors.white : AppColors.financePrimary,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.financeMuted,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '৳${amount.toStringAsFixed(2)}',
+          style: TextStyle(
+            color: emphasized ? AppColors.financePrimary : AppColors.ink,
+            fontSize: emphasized ? 19 : 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,12 +1,17 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_apps/src/core/app_colors.dart';
 import 'package:flutter_apps/src/core/app_language.dart';
 import 'package:flutter_apps/src/core/app_theme.dart';
 import 'package:flutter_apps/src/features/finance/pages/receipt_page.dart';
 import 'package:flutter_apps/src/services/auth_api.dart';
 import 'package:flutter_apps/src/services/session_store.dart';
+import 'package:flutter_apps/src/shared/utils/snackbars.dart';
 import 'package:flutter_apps/src/shared/widgets/app_surfaces.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 class FinanceHistoryTab extends StatefulWidget {
   const FinanceHistoryTab({this.refreshSignal, super.key});
@@ -22,6 +27,7 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
   final _api = AuthApi();
   String _filter = 'all';
   bool _loading = true;
+  bool _downloadingStatement = false;
   String _message = '';
   List<HistoryItem> _items = [];
   Map<String, int> _summary = const {
@@ -159,6 +165,193 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
         item.category.toLowerCase().contains(query);
   }
 
+  Future<void> _downloadStatement() async {
+    final items = List<HistoryItem>.of(_visibleItems);
+    if (items.isEmpty) {
+      showAppMessage(context, AppText.t('statement_empty'));
+      return;
+    }
+
+    setState(() => _downloadingStatement = true);
+    showAppMessage(context, AppText.t('statement_preparing'));
+
+    try {
+      final session = await const SessionStore().load();
+      final regularFont = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/AnekBangla-Regular.ttf'),
+      );
+      final boldFont = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/AnekBangla-Bold.ttf'),
+      );
+      final document = pw.Document(
+        theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
+      );
+      final now = DateTime.now();
+      final credits = items
+          .where((item) => item.direction == 'in')
+          .fold<double>(0, (total, item) => total + item.amount);
+      final debits = items
+          .where((item) => item.direction == 'out')
+          .fold<double>(0, (total, item) => total + item.amount);
+      final filterName = _filter == 'all'
+          ? 'All transactions'
+          : _titleCase(_filter);
+
+      document.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          header: (context) => pw.Container(
+            padding: const pw.EdgeInsets.only(bottom: 12),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                bottom: pw.BorderSide(color: PdfColor.fromInt(0xffd7e4e0)),
+              ),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'Trust Remit',
+                      style: pw.TextStyle(
+                        color: const PdfColor.fromInt(0xff075e54),
+                        fontSize: 22,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      'Transaction Statement',
+                      style: const pw.TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+                pw.Text(
+                  _statementDate(now),
+                  style: const pw.TextStyle(
+                    color: PdfColor.fromInt(0xff52635f),
+                    fontSize: 9,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          footer: (context) => pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.Text(
+              'Page ${context.pageNumber} of ${context.pagesCount}',
+              style: const pw.TextStyle(
+                color: PdfColor.fromInt(0xff667570),
+                fontSize: 8,
+              ),
+            ),
+          ),
+          build: (context) => [
+            pw.SizedBox(height: 18),
+            pw.Text(
+              session.userName.trim().isEmpty ? 'User' : session.userName,
+              style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+            ),
+            if (session.userEmail.trim().isNotEmpty)
+              pw.Text(
+                session.userEmail,
+                style: const pw.TextStyle(
+                  color: PdfColor.fromInt(0xff52635f),
+                  fontSize: 10,
+                ),
+              ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              'Statement scope: $filterName',
+              style: const pw.TextStyle(fontSize: 9),
+            ),
+            pw.SizedBox(height: 18),
+            pw.Row(
+              children: [
+                _statementSummaryCard('Transactions', '${items.length}'),
+                pw.SizedBox(width: 8),
+                _statementSummaryCard('Total credit', _money(credits)),
+                pw.SizedBox(width: 8),
+                _statementSummaryCard('Total debit', _money(debits)),
+              ],
+            ),
+            pw.SizedBox(height: 20),
+            pw.TableHelper.fromTextArray(
+              border: pw.TableBorder.all(
+                color: const PdfColor.fromInt(0xffd7e4e0),
+                width: 0.6,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColor.fromInt(0xff075e54),
+              ),
+              headerStyle: pw.TextStyle(
+                color: PdfColors.white,
+                fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
+              ),
+              cellStyle: const pw.TextStyle(fontSize: 7.5),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 5,
+                vertical: 6,
+              ),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(1.15),
+                1: pw.FlexColumnWidth(1.25),
+                2: pw.FlexColumnWidth(1.8),
+                3: pw.FlexColumnWidth(1.1),
+                4: pw.FlexColumnWidth(1.1),
+              },
+              headers: const ['Date', 'Reference', 'Transaction', 'Status', 'Amount'],
+              data: [
+                for (final item in items)
+                  [
+                    _statementDate(item.createdAt),
+                    item.reference,
+                    item.title,
+                    _titleCase(item.status),
+                    '${item.direction == 'in' ? '+' : '-'}${_money(item.amount)}',
+                  ],
+              ],
+            ),
+            pw.SizedBox(height: 16),
+            pw.Text(
+              'This statement was generated electronically by Trust Remit.',
+              style: const pw.TextStyle(
+                color: PdfColor.fromInt(0xff667570),
+                fontSize: 8,
+              ),
+            ),
+          ],
+        ),
+      );
+
+      final bytes = Uint8List.fromList(await document.save());
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: AppText.t('statement_download'),
+        fileName: 'trust-remit-statement-${_fileDate(now)}.pdf',
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+        bytes: bytes,
+      );
+
+      if (!mounted) return;
+      showAppMessage(
+        context,
+        path == null
+            ? AppText.t('statement_cancelled')
+            : AppText.t('statement_saved'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppMessage(context, AppText.t('statement_failed'));
+    } finally {
+      if (mounted) setState(() => _downloadingStatement = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _visibleItems;
@@ -171,9 +364,20 @@ class _FinanceHistoryTabState extends State<FinanceHistoryTab> {
             showBack: false,
             title: AppText.t('history_title'),
             subtitle: 'Track all transfers, top-ups, and payouts',
-            trailing: AppHeaderButton(
-              icon: Icons.sync_rounded,
-              onTap: _loadHistory,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppHeaderButton(
+                  icon: Icons.download_rounded,
+                  tooltip: AppText.t('statement_download'),
+                  onTap: _downloadingStatement ? null : _downloadStatement,
+                ),
+                const SizedBox(width: 8),
+                AppHeaderButton(
+                  icon: Icons.sync_rounded,
+                  onTap: _loading ? null : _loadHistory,
+                ),
+              ],
             ),
             bottom: _SearchBox(
               controller: _search,
@@ -981,4 +1185,48 @@ String _titleCase(String value) {
       .where((part) => part.isNotEmpty)
       .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
       .join(' ');
+}
+
+pw.Widget _statementSummaryCard(String label, String value) {
+  return pw.Expanded(
+    child: pw.Container(
+      padding: const pw.EdgeInsets.all(10),
+      decoration: pw.BoxDecoration(
+        color: const PdfColor.fromInt(0xffeef6f3),
+        borderRadius: pw.BorderRadius.circular(6),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            label,
+            style: const pw.TextStyle(
+              color: PdfColor.fromInt(0xff52635f),
+              fontSize: 8,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            value,
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+String _statementDate(DateTime? date) {
+  if (date == null) return '-';
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  return '$day/$month/${date.year} $hour:$minute';
+}
+
+String _fileDate(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
 }

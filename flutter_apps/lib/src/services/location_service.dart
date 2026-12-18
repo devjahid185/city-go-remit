@@ -76,16 +76,25 @@ class LocationService {
       ]);
       final city = _value(data, ['city']);
       final ip = _value(data, ['ip', 'query', 'IPv4']);
+      final timezone = _timezone(data);
+      final utcOffsetMinutes = _utcOffsetMinutes(data);
+      final coordinates = _coordinates(data);
 
       return GeoLocation(
         countryName: countryName.length == 2
             ? (_countryNames[countryCode] ?? countryCode)
-            : (countryName.isEmpty ? (_countryNames[countryCode] ?? countryCode) : countryName),
+            : (countryName.isEmpty
+                  ? (_countryNames[countryCode] ?? countryCode)
+                  : countryName),
         countryCode: countryCode,
         dialCode: _dialCodes[countryCode] ?? '+880',
         flag: _flagFromCountryCode(countryCode),
         city: city.isEmpty ? null : city,
         ip: ip.isEmpty ? null : ip,
+        timezone: timezone,
+        utcOffsetMinutes: utcOffsetMinutes,
+        latitude: coordinates.$1,
+        longitude: coordinates.$2,
       );
     } catch (_) {
       return null;
@@ -99,6 +108,75 @@ class LocationService {
     }
 
     return '';
+  }
+
+  String? _timezone(Map<String, dynamic> data) {
+    final value = data['timezone'];
+    if (value is Map<String, dynamic>) {
+      final id = _value(value, ['id', 'name', 'zone']);
+      return id.isEmpty ? null : id;
+    }
+
+    final timezone = value?.toString().trim() ?? '';
+    return timezone.isEmpty ? null : timezone;
+  }
+
+  int? _utcOffsetMinutes(Map<String, dynamic> data) {
+    final timezone = data['timezone'];
+    final candidates = <Object?>[
+      data['utc_offset'],
+      data['utcOffset'],
+      if (timezone is Map<String, dynamic>) timezone['utc'],
+      if (timezone is Map<String, dynamic>) timezone['offset'],
+    ];
+
+    for (final candidate in candidates) {
+      final parsed = _parseUtcOffset(candidate);
+      if (parsed != null) return parsed;
+    }
+
+    return null;
+  }
+
+  int? _parseUtcOffset(Object? value) {
+    if (value == null) return null;
+    if (value is num) {
+      final number = value.toInt();
+      return number.abs() > 24 * 60 ? number ~/ 60 : number;
+    }
+
+    final raw = value.toString().trim().toUpperCase().replaceFirst('UTC', '');
+    final match = RegExp(r'^([+-])(\d{2}):?(\d{2})$').firstMatch(raw);
+    if (match != null) {
+      final hours = int.parse(match.group(2)!);
+      final minutes = int.parse(match.group(3)!);
+      final total = hours * 60 + minutes;
+      return match.group(1) == '-' ? -total : total;
+    }
+
+    final seconds = int.tryParse(raw);
+    if (seconds == null) return null;
+    return seconds.abs() > 24 * 60 ? seconds ~/ 60 : seconds;
+  }
+
+  (double?, double?) _coordinates(Map<String, dynamic> data) {
+    var latitude = _doubleValue(data['latitude'] ?? data['lat']);
+    var longitude = _doubleValue(
+      data['longitude'] ?? data['lon'] ?? data['lng'],
+    );
+
+    final location = data['loc']?.toString().split(',');
+    if ((latitude == null || longitude == null) && location?.length == 2) {
+      final parts = location!;
+      latitude ??= _doubleValue(parts[0]);
+      longitude ??= _doubleValue(parts[1]);
+    }
+
+    return (latitude, longitude);
+  }
+
+  double? _doubleValue(Object? value) {
+    return double.tryParse(value?.toString().trim() ?? '');
   }
 
   String _flagFromCountryCode(String countryCode) {

@@ -27,7 +27,7 @@ class ChatController extends Controller
             'message' => 'Chat loaded successfully.',
             'conversation' => $this->conversationPayload($conversation->fresh()),
             'messages' => $this->messagesPayload($conversation),
-        ]);
+        ])->withHeaders($this->noCacheHeaders());
     }
 
     public function send(Request $request, FirebaseMessagingService $firebase): JsonResponse
@@ -183,13 +183,22 @@ class ChatController extends Controller
     private function messagesPayload(ChatConversation $conversation): array
     {
         return $conversation->messages()
-            ->latest()
+            ->orderByDesc('id')
             ->limit(100)
             ->get()
-            ->sortBy('created_at')
+            ->sortBy('id')
             ->values()
             ->map(fn (ChatMessage $message): array => $this->messagePayload($message))
             ->all();
+    }
+
+    private function noCacheHeaders(): array
+    {
+        return [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ];
     }
 
     private function messagePayload(ChatMessage $message): array
